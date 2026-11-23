@@ -1,0 +1,44 @@
+# WhereWasI
+
+WhereWasI is a local-first Chrome extension for pausing and resuming browser tasks. Freeze the tabs in a window with a context note and a next action. Use the library to search or edit a workspace, then resume it in the current window or a new one.
+
+## Install the extension
+
+Use Node.js 24 and npm. From the repository root, run:
+
+```sh
+npm ci
+npm run build
+```
+
+Open `chrome://extensions`, enable **Developer mode**, click **Load unpacked**, and select the generated `dist` folder. Pin WhereWasI from Chrome's extensions menu. If using the unpacked release, select the folder containing its manifest directly.
+
+## Use
+
+- Open the toolbar popup or use **Alt+Shift+W**. Chrome lets you reassign the shortcut at `chrome://extensions/shortcuts`.
+- Name a workspace and optionally add a note and next action. Closing captured tabs requires checking the box each time. Resume the saved workspace to reopen them.
+- Open the dashboard to edit names, notes, next actions and saved URLs, archive workspaces, or search by remembered text.
+- Use **Save this link for later** to capture the active page. Assign it now or in the Read later section.
+- Select a resume destination above the cards. In the current window, matching URLs are reused. New windows preserve saved order and skip repeated URLs.
+- Choose **Open side panel** from the popup for the current window's task context.
+- Settings includes domain exclusions, JSON export and deletion. Removing a workspace keeps associated reading links as unassigned items.
+
+## Data and recovery
+
+Workspace records, tab metadata, reading links and exclusions live in IndexedDB. A transaction commits each workspace and its tabs together before the service worker can close captured tabs. A temporary session mapping links each browser window to its resumed workspace. Exported JSON contains private browsing metadata and notes.
+
+Only HTTP and HTTPS pages qualify. Chrome internal pages, incognito, excluded domains and URLs with embedded credentials or recognized authentication parameters are skipped. Exclusions apply to subsequent captures and restores. Page bodies, cookies, and form fields are never accessed. URLs and titles can themselves contain private information. The extension has no backend, analytics, browser-history listener or content scripts.
+
+Resume recreates URLs. Page availability, authentication, live forms, media position and unsaved work depend on the site and browser.
+
+## Run product tests
+
+```sh
+npm ci
+npm run build
+npx playwright install chromium
+npm test
+```
+
+Playwright loads the production extension into a disposable Chrome for Testing profile. It routes fixture pages locally and uses real extension storage, tabs, windows and service worker APIs. The tests exercise all three delivery phases and relaunch the browser with the same profile to verify recovery.
+

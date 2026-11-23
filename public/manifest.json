@@ -1,0 +1,12 @@
+{
+  "manifest_version": 3,
+  "name": "WhereWasI",
+  "version": "0.1.0",
+  "description": "Save browser tasks and resume with context.",
+  "permissions": ["tabs", "storage", "sidePanel"],
+  "incognito": "not_allowed",
+  "background": { "service_worker": "worker.js", "type": "module" },
+  "action": { "default_title": "WhereWasI", "default_popup": "popup.html" },
+  "side_panel": { "default_path": "panel.html" },
+  "commands": { "_execute_action": { "suggested_key": { "default": "Alt+Shift+W" }, "description": "Open WhereWasI" } }
+}
