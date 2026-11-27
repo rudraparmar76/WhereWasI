@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "WhereWasI",
-  "version": "0.2.1",
+  "version": "0.3.0",
   "description": "Save browser tasks and resume with context.",
   "permissions": ["tabs", "storage", "sidePanel"],
   "incognito": "not_allowed",

@@ -23,6 +23,13 @@ export async function freeze(
   const name = fields.name.trim()
   if (!name) throw new Error('Enter a workspace name.')
   const snapshot = await capture(windowId)
+  const seen = new Set<string>()
+  const unique = snapshot.eligible.filter((tab) => {
+    const url = new URL(tab.pendingUrl || tab.url!).href
+    if (seen.has(url)) return false
+    seen.add(url)
+    return true
+  })
   const now = Date.now()
   const workspace: Workspace = {
     ...fields,
@@ -36,7 +43,7 @@ export async function freeze(
   await db.transaction('rw', db.workspaces, db.tabs, async () => {
     await db.workspaces.add(workspace)
     await db.tabs.bulkAdd(
-      snapshot.eligible.map((tab, position) => ({
+      unique.map((tab, position) => ({
         id: crypto.randomUUID(),
         workspaceId: workspace.id,
         url: tab.pendingUrl ?? tab.url!,
@@ -60,7 +67,7 @@ export async function freeze(
     : []
   return {
     workspace,
-    saved: snapshot.eligible.length,
+    saved: unique.length,
     skipped: snapshot.skipped.length,
     candidates,
   }

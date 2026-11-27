@@ -42,50 +42,54 @@ export function WorkspaceEditor({
         </label>
         <button disabled={action.busy}>Save changes</button>
       </form>
-      <ul className="tab-list">
-        {tabs.map((tab) => (
-          <li key={tab.id}>
-            <a href={tab.url} target="_blank" rel="noreferrer">
-              {tab.title}
-            </a>
-            <button
-              aria-label={'Remove ' + tab.title}
-              disabled={action.busy}
-              onClick={() =>
-                void action.act(async () => {
-                  await removeSavedTab(workspace.id, tab.id)
-                  return 'Tab removed.'
-                })
-              }
-            >
-              Remove
-            </button>
-          </li>
-        ))}
-      </ul>
-      <form
-        className="stack"
-        onSubmit={(e) => {
-          e.preventDefault()
-          void action.act(async () => {
-            await appendSavedTab(workspace.id, url)
-            setUrl('')
-            return 'Tab added.'
-          })
-        }}
-      >
-        <label>
-          Tab URL
-          <input
-            type="url"
-            value={url}
-            required
-            placeholder="https://example.com"
-            onChange={(e) => setUrl(e.target.value)}
-          />
-        </label>
-        <button disabled={action.busy}>Append tab</button>
-      </form>
+      {workspace.status !== 'active' && (
+        <>
+          <ul className="tab-list">
+            {tabs.map((tab) => (
+              <li key={tab.id}>
+                <a href={tab.url} target="_blank" rel="noreferrer">
+                  {tab.title}
+                </a>
+                <button
+                  aria-label={'Remove ' + tab.title}
+                  disabled={action.busy}
+                  onClick={() =>
+                    void action.act(async () => {
+                      await removeSavedTab(workspace.id, tab.id)
+                      return 'Tab removed.'
+                    })
+                  }
+                >
+                  Remove
+                </button>
+              </li>
+            ))}
+          </ul>
+          <form
+            className="stack"
+            onSubmit={(e) => {
+              e.preventDefault()
+              void action.act(async () => {
+                await appendSavedTab(workspace.id, url)
+                setUrl('')
+                return 'Tab added.'
+              })
+            }}
+          >
+            <label>
+              Tab URL
+              <input
+                type="url"
+                value={url}
+                required
+                placeholder="https://example.com"
+                onChange={(e) => setUrl(e.target.value)}
+              />
+            </label>
+            <button disabled={action.busy}>Append tab</button>
+          </form>
+        </>
+      )}
     </div>
   )
 }

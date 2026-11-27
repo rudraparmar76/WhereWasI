@@ -6,11 +6,14 @@ export type FreezeFields = Pick<Workspace, 'name' | 'description' | 'nextAction'
 export type CloseCandidate = { id: number; url: string }
 
 export type Request =
+  | { kind: 'pause' | 'undo'; workspaceId: string }
   | { kind: 'freeze'; windowId: number; fields: FreezeFields; close: boolean }
   | { kind: 'resume'; workspaceId: string; windowId?: number }
   | { kind: 'closeSaved'; workspaceId: string; windowId: number; candidates: CloseCandidate[] }
 
 export interface Results {
+  pause: void
+  undo: void
   freeze: Awaited<ReturnType<typeof freeze>>
   resume: Awaited<ReturnType<typeof resume>>
   closeSaved: Awaited<ReturnType<typeof closeSavedTabs>>
@@ -32,6 +35,9 @@ export function isRequest(value: unknown): value is Request {
         typeof value.fields.description === 'string' &&
         typeof value.fields.nextAction === 'string'
       )
+    case 'pause':
+    case 'undo':
+      return typeof value.workspaceId === 'string'
     case 'resume':
       return (
         typeof value.workspaceId === 'string' &&

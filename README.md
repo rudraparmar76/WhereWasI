@@ -25,11 +25,19 @@ Open `chrome://extensions`, enable **Developer mode**, click **Load unpacked**, 
 
 When updating an existing unpacked installation, replace the files in the same extension folder and click **Reload** on its card at `chrome://extensions`. Keeping the folder and Chrome profile preserves the extension identity and saved workspaces.
 
+## Active, Frozen and Archived
+
+**Active** means a dedicated workspace window is open and WhereWasI is saving eligible tab changes. Resume with **New window · auto-save** to start. Opening another tab, navigating, or moving tabs updates the saved list. Each distinct URL has one entry. Close one copy of a duplicate and the other copy keeps its place in the workspace. Closing the final copy while the window remains open removes it. **Undo tab removal** can reopen the most recently removed eligible URL in the active window.
+
+**Frozen** means the task is saved for later. Close the whole workspace window or choose **Pause auto-save** to keep its last saved list. Use **Go to window** to return to a live workspace. **Current window · manual** opens the pages without collecting unrelated tabs. Old Active labels from before 0.3.0 become Frozen on upgrade. Resume the desired task in a new window to begin tracking it.
+
+**Finish workspace** archives a completed task. Use **Delete** to permanently remove it. A browser restart ends auto-saving sessions and retains their last saved lists.
+
 ## Data and recovery
 
 Workspace records, tab metadata, reading links and exclusions live in IndexedDB. A transaction commits each workspace and its tabs together before the service worker can close captured tabs. A temporary session mapping links each browser window to its resumed workspace. Exported JSON contains private browsing metadata and notes.
 
-Only HTTP and HTTPS pages qualify. Chrome internal pages, incognito, excluded domains and URLs with embedded credentials or recognized authentication parameters are skipped. Exclusions apply to subsequent captures and restores. Page bodies, cookies, and form fields are never accessed. URLs and titles can themselves contain private information. The extension has no backend, analytics, browser-history listener or content scripts.
+Only HTTP and HTTPS pages qualify. Chrome internal pages, incognito, excluded domains and URLs with embedded credentials or recognized authentication parameters are skipped. Exclusions apply to subsequent captures and restores. Page bodies, cookies, and form fields are never accessed. URLs and titles can themselves contain private information. Tab events update only explicitly tracked workspace windows. The extension has no backend, analytics, browser-history listener or content scripts.
 
 Resume recreates URLs. Page availability, authentication, live forms, media position and unsaved work depend on the site and browser.
 

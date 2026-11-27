@@ -1,3 +1,4 @@
+import { TrackingControls } from '../features/capture/TrackingControls'
 import { useEffect, useState } from 'react'
 import type { Workspace } from '../domain/types'
 import { openDashboard } from '../browser/navigation'
@@ -25,6 +26,27 @@ export function Popup() {
   useEffect(() => {
     void chrome.windows.getCurrent().then((w) => setCurrentId(w.id))
   }, [])
+  const [bound, setBound] = useState('')
+  useEffect(() => {
+    if (currentId === undefined) return
+    let mounted = true
+    async function refresh() {
+      const entries = await chrome.storage.session.get(null)
+      const item = Object.entries(entries).find(
+        ([key, value]) =>
+          key.startsWith('autosave:') &&
+          (value as { windowId?: number } | undefined)?.windowId === currentId,
+      )
+      if (mounted) setBound(item?.[0].slice(9) ?? '')
+    }
+    void refresh()
+    chrome.storage.session.onChanged.addListener(refresh)
+    return () => {
+      mounted = false
+      chrome.storage.session.onChanged.removeListener(refresh)
+    }
+  }, [currentId])
+  const active = library.workspaces.find((w) => w.id === bound && w.status === 'active')
   const [saved, setSaved] = useState<Workspace>()
   const recent = saved ?? library.workspaces.find((item) => item.status === 'frozen')
   const [destination, setDestination] = useState('new')
@@ -42,9 +64,11 @@ export function Popup() {
           Open dashboard ↗
         </button>
       </header>
-      <h1>{later ? 'Save for later' : 'Freeze a task'}</h1>
+      <h1>{later ? 'Save for later' : active?.name || 'Freeze a task'}</h1>
       {later ? (
         <LaterForm workspaces={library.workspaces} action={action} />
+      ) : active ? (
+        <TrackingControls workspace={active} action={action} />
       ) : (
         <FreezeForm onSaved={setSaved} action={action} />
       )}

@@ -28,6 +28,7 @@ export function Reminder() {
     <main className="reminder card stack">
       <div className="brand">WhereWasI</div>
       <h1>{workspace?.name || 'Resume workspace'}</h1>
+      {workspace?.status === 'active' && <p>Saving tab changes in this workspace window.</p>}
       {workspace?.description && <p className="note">{workspace.description}</p>}
       {workspace?.nextAction && (
         <div className="next">

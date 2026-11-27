@@ -1,0 +1,200 @@
+import { db } from '../storage/database'
+import { allowedUrl } from '../domain/urlPolicy'
+import type { SavedTab } from '../domain/types'
+import { preferences } from './settings'
+
+interface Session {
+  workspaceId: string
+  windowId: number
+  undo?: string
+}
+const sessions = new Map<number, Session>()
+const closing = new Set<number>()
+const key = (id: string) => 'autosave:' + id
+
+// Commands and tab/window events share a queue. An old snapshot must never commit after Freeze.
+let pending: Promise<unknown> = Promise.resolve()
+export function ordered<T>(operation: () => Promise<T>): Promise<T> {
+  const result = pending.then(operation)
+  pending = result.catch(() => undefined)
+  return result
+}
+
+export function sessionForWorkspace(id: string) {
+  return [...sessions.values()].find((s) => s.workspaceId === id)
+}
+
+export function sessionForWindow(windowId: number) {
+  return sessions.get(windowId)
+}
+
+async function setFrozen(id: string) {
+  await db.workspaces
+    .where('id')
+    .equals(id)
+    .and((w) => w.status === 'active')
+    .modify({ status: 'frozen' })
+}
+
+export async function stopTracking(windowId: number) {
+  const session = sessions.get(windowId)
+  if (!session) return
+  sessions.delete(windowId)
+  await chrome.storage.session.remove(key(session.workspaceId))
+  await setFrozen(session.workspaceId)
+}
+
+export async function startTracking(workspaceId: string, windowId: number) {
+  const session: Session = { workspaceId, windowId }
+  await chrome.storage.session.set({ [key(workspaceId)]: session })
+  sessions.set(windowId, session)
+  await db.workspaces.update(workspaceId, { status: 'active' })
+}
+
+async function synchronize(windowId: number, rememberRemoval = true) {
+  const session = sessions.get(windowId)
+  if (!session || closing.has(windowId)) return
+  // Read only the explicitly tracked window. Missing permission or a vanished window keeps the last good snapshot.
+  if (!(await chrome.permissions.contains({ permissions: ['tabs'] }))) return
+  const window = await chrome.windows.get(windowId, { populate: true }).catch(() => undefined)
+  if (!window?.tabs?.length || window.incognito || closing.has(windowId)) return
+  if (window.tabs.some((tab) => !tab.pendingUrl && !tab.url)) return
+  const excluded = await preferences()
+  const urls = new Map<string, string>()
+  for (const tab of window.tabs) {
+    const url = allowedUrl(tab.pendingUrl || tab.url || '', excluded)
+    if (!tab.incognito && url && !urls.has(url.href)) urls.set(url.href, tab.title || '')
+  }
+  let removed: SavedTab | undefined
+  await db.transaction('rw', db.tabs, db.workspaces, async () => {
+    const workspace = await db.workspaces.get(session.workspaceId)
+    if (workspace?.status !== 'active' || closing.has(windowId)) return
+    const previous = await db.tabs
+      .where('workspaceId')
+      .equals(session.workspaceId)
+      .sortBy('position')
+    if (closing.has(windowId)) return
+    const byUrl = new Map(previous.map((tab) => [tab.url, tab]))
+    const now = Date.now()
+    const next = [...urls].map(([url, title], position) => ({
+      id: byUrl.get(url)?.id ?? crypto.randomUUID(),
+      workspaceId: session.workspaceId,
+      url,
+      title: !title || title === url ? byUrl.get(url)?.title || url : title,
+      position,
+      capturedAt: byUrl.get(url)?.capturedAt ?? now,
+    }))
+    if (
+      next.length === previous.length &&
+      next.every((t, i) => t.url === previous[i].url && t.title === previous[i].title)
+    )
+      return
+    removed = previous.find((tab) => !urls.has(tab.url) && allowedUrl(tab.url, excluded))
+    const retained = new Set(next.map((t) => t.id))
+    await db.tabs.bulkDelete(previous.filter((t) => !retained.has(t.id)).map((t) => t.id))
+    await db.tabs.bulkPut(next)
+    await db.workspaces.update(session.workspaceId, { updatedAt: now })
+  })
+  if (removed && rememberRemoval) {
+    session.undo = removed.url
+    await chrome.storage.session.set({ [key(session.workspaceId)]: session })
+  }
+}
+
+export async function freezeSession(workspaceId: string) {
+  const session = sessionForWorkspace(workspaceId)
+  if (session) {
+    await synchronize(session.windowId)
+    await stopTracking(session.windowId)
+  }
+}
+
+export async function undoRemoval(workspaceId: string) {
+  const session = sessionForWorkspace(workspaceId)
+  const url = session?.undo && allowedUrl(session.undo, await preferences())
+  if (!session || !url) throw new Error('No eligible tab to restore.')
+  const tabs = await chrome.tabs.query({ windowId: session.windowId })
+  if (!tabs.some((t) => (t.pendingUrl || t.url) === url.href)) {
+    await chrome.tabs.create({ windowId: session.windowId, url: url.href })
+  }
+  delete session.undo
+  await chrome.storage.session.set({ [key(workspaceId)]: session })
+  await synchronize(session.windowId, false)
+}
+
+async function initialize() {
+  const [entries, windows] = await Promise.all([
+    chrome.storage.session.get(null),
+    chrome.windows.getAll(),
+  ])
+  const open = new Set(windows.filter((w) => !w.incognito).map((w) => w.id))
+  for (const [name, value] of Object.entries(entries)) {
+    if (!name.startsWith('autosave:')) continue
+    const s = value as Session
+    if (
+      s &&
+      open.has(s.windowId) &&
+      (await db.workspaces.get(s.workspaceId))?.status === 'active'
+    ) {
+      sessions.set(s.windowId, s)
+    } else await chrome.storage.session.remove(name)
+  }
+  // A restart, upgrade or a legacy Resume label may have no surviving session binding.
+  for (const task of await db.workspaces.where('status').equals('active').toArray()) {
+    if (!sessionForWorkspace(task.id)) await setFrozen(task.id)
+  }
+  for (const id of sessions.keys()) await synchronize(id, false)
+}
+
+export function installTracking() {
+  const ready = ordered(initialize)
+  const report = (error: unknown) =>
+    console.error('Workspace auto-save failed', error instanceof Error ? error.name : 'Error')
+  void ready.catch(report)
+  const scheduled = new Set<number>()
+  function changed(windowId: number) {
+    void ready
+      .then(() => {
+        if (!sessions.has(windowId) || closing.has(windowId) || scheduled.has(windowId)) return
+        scheduled.add(windowId)
+        return ordered(async () => {
+          scheduled.delete(windowId)
+          await synchronize(windowId)
+        })
+      })
+      .catch(report)
+  }
+  chrome.tabs.onCreated.addListener((tab) => changed(tab.windowId))
+  chrome.tabs.onUpdated.addListener((_id, info, tab) => {
+    if (info.url || info.title || info.status === 'complete') changed(tab.windowId)
+  })
+  chrome.tabs.onMoved.addListener((_id, info) => changed(info.windowId))
+  chrome.tabs.onAttached.addListener((_id, info) => changed(info.newWindowId))
+  chrome.tabs.onDetached.addListener((_id, info) => changed(info.oldWindowId))
+  chrome.tabs.onRemoved.addListener((_id, info) => {
+    if (info.isWindowClosing) closing.add(info.windowId)
+    else changed(info.windowId)
+  })
+  chrome.windows.onRemoved.addListener((id) => {
+    closing.add(id)
+    void ordered(async () => {
+      try {
+        await stopTracking(id)
+      } finally {
+        closing.delete(id)
+      }
+    }).catch(report)
+  })
+  chrome.storage.onChanged.addListener((changes, area) => {
+    if (area !== 'session') return
+    for (const [name, change] of Object.entries(changes)) {
+      if (name.startsWith('autosave:') && !change.newValue) {
+        void ordered(async () => {
+          const session = sessionForWorkspace(name.slice(9))
+          if (session && !(await chrome.storage.session.get(name))[name])
+            await stopTracking(session.windowId)
+        }).catch(report)
+      }
+    }
+  })
+}

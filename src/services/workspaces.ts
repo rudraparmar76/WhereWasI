@@ -13,6 +13,7 @@ export async function deleteWorkspace(workspaceId: string) {
         delete item.workspaceId
       })
   })
+  await chrome.storage.session.remove('autosave:' + workspaceId)
 }
 
 export function getWorkspace(id: string) {
@@ -34,8 +35,9 @@ export async function updateWorkspace(
   })
 }
 
-export function setArchived(id: string, archived: boolean) {
-  return db.workspaces.update(id, { status: archived ? 'archived' : 'frozen' })
+export async function setArchived(id: string, archived: boolean) {
+  await db.workspaces.update(id, { status: archived ? 'archived' : 'frozen' })
+  await chrome.storage.session.remove('autosave:' + id)
 }
 
 export async function removeSavedTab(workspaceId: string, tabId: string) {
@@ -53,6 +55,8 @@ export async function appendSavedTab(workspaceId: string, input: string) {
     if (!url) throw new Error('Enter an allowed HTTP or HTTPS URL.')
     if (!(await getWorkspace(workspaceId))) throw new Error('This workspace was deleted.')
     const tabs = await db.tabs.where('workspaceId').equals(workspaceId).sortBy('position')
+    if (tabs.some((tab) => tab.url === url.href))
+      throw new Error('This URL is already saved in the workspace.')
     const now = Date.now()
     await db.tabs.add({
       id: crypto.randomUUID(),

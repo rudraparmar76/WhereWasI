@@ -1,12 +1,31 @@
+import {
+  freezeSession,
+  installTracking,
+  ordered,
+  sessionForWindow,
+  undoRemoval,
+} from '../services/autosave'
 import { isRequest, type Request } from '../messaging/protocol'
 import { closeSavedTabs, freeze } from '../services/capture'
 import { resume } from '../services/resume'
 import { errorText } from '../shared/format'
 
-function dispatch(message: Request) {
+installTracking()
+chrome.runtime.onStartup.addListener(() => {})
+chrome.runtime.onInstalled.addListener(() => {})
+
+async function dispatch(message: Request) {
   switch (message.kind) {
-    case 'freeze':
-      return freeze(message.windowId, message.fields, message.close)
+    case 'pause':
+      return freezeSession(message.workspaceId)
+    case 'undo':
+      return undoRemoval(message.workspaceId)
+    case 'freeze': {
+      const result = await freeze(message.windowId, message.fields, message.close)
+      const session = sessionForWindow(message.windowId)
+      if (session) await freezeSession(session.workspaceId)
+      return result
+    }
     case 'closeSaved':
       return closeSavedTabs(message.workspaceId, message.windowId, message.candidates)
     case 'resume':
@@ -22,7 +41,7 @@ chrome.runtime.onMessage.addListener((message: unknown, sender, sendResponse) =>
     sendResponse({ error: 'Invalid workspace command.' })
     return
   }
-  void dispatch(message).then(
+  void ordered(() => dispatch(message)).then(
     (value) => sendResponse({ value }),
     (error) => sendResponse({ error: errorText(error) }),
   )

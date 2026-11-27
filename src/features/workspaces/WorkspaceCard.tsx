@@ -1,3 +1,5 @@
+import { pauseAutosave } from '../../messaging/client'
+import { TrackingControls } from '../capture/TrackingControls'
 import { useState } from 'react'
 import type { Workspace } from '../../domain/types'
 import { deleteWorkspace, setArchived } from '../../services/workspaces'
@@ -38,13 +40,14 @@ export function WorkspaceCard({
         {tabs.length} {tabs.length === 1 ? 'tab' : 'tabs'}
         {workspace.lastResumedAt && ' · Resumed ' + date(workspace.lastResumedAt)}
       </div>
+      <TrackingControls workspace={workspace} action={action} />
       <div className="actions">
         <button
           className="primary"
           disabled={action.busy}
           onClick={() => void action.act(() => reopen(workspace.id, destination))}
         >
-          Resume
+          {workspace.status === 'active' ? 'Go to window' : 'Resume'}
         </button>
         <button onClick={() => setEditing(!editing)} aria-expanded={editing}>
           {editing ? 'Done editing' : 'Edit'}
@@ -53,6 +56,7 @@ export function WorkspaceCard({
           disabled={action.busy}
           onClick={() =>
             void action.act(async () => {
+              if (workspace.status === 'active') await pauseAutosave(workspace.id)
               await setArchived(workspace.id, workspace.status !== 'archived')
               return workspace.status === 'archived'
                 ? 'Workspace moved to Frozen.'
@@ -60,7 +64,11 @@ export function WorkspaceCard({
             })
           }
         >
-          {workspace.status === 'archived' ? 'Unarchive' : 'Archive'}
+          {workspace.status === 'archived'
+            ? 'Unarchive'
+            : workspace.status === 'active'
+              ? 'Finish workspace'
+              : 'Archive'}
         </button>
         <button className="danger" onClick={() => setConfirmDelete(!confirmDelete)}>
           Delete

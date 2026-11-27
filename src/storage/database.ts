@@ -14,3 +14,10 @@ db.version(1).stores({
   later: 'id,workspaceId,savedAt',
   settings: 'id',
 })
+
+// Earlier releases used "active" to mean "resumed sometime". Those windows never opted into auto-save.
+db.version(2)
+  .stores({})
+  .upgrade((transaction) =>
+    transaction.table('workspaces').where('status').equals('active').modify({ status: 'frozen' }),
+  )

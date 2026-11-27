@@ -1,6 +1,6 @@
 {
   "name": "wherewasi",
-  "version": "0.2.1",
+  "version": "0.3.0",
   "description": "Freeze browser tasks and resume with context.",
   "scripts": {
     "test": "playwright test",

@@ -55,7 +55,7 @@ export function FreezeForm({
     return (
       <section className="card stack" aria-label="Saved workspace">
         <h2>{receipt.workspace.name} saved</h2>
-        <p>Your {receipt.saved} captured tabs are still open.</p>
+        <p>Your {receipt.candidates.length} captured tabs are still open.</p>
         <button
           className="primary"
           disabled={action.busy}
@@ -67,7 +67,7 @@ export function FreezeForm({
                 receipt.candidates,
               )
               done()
-              return 'Closed ' + closed + ' of ' + receipt.saved + ' saved tabs.'
+              return 'Closed ' + closed + ' of ' + receipt.candidates.length + ' saved tabs.'
             })
           }
         >

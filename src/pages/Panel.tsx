@@ -1,3 +1,4 @@
+import { TrackingControls } from '../features/capture/TrackingControls'
 import { useEffect, useState } from 'react'
 import { openDashboard } from '../browser/navigation'
 import { useLibrary } from '../shared/useLibrary'
@@ -76,6 +77,7 @@ export function Panel() {
             </select>
           </label>
           <Context workspace={workspace} />
+          <TrackingControls workspace={workspace} action={action} />
           <button
             className="primary"
             disabled={action.busy}

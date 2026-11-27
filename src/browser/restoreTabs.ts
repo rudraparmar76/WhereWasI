@@ -12,7 +12,7 @@ export async function restoreTabs(unique: Set<string>, windowId?: number) {
     firstTabId = created.tabs?.[0]?.id
     destination = created.id
     unique.delete(first)
-    opened++
+    if (first) opened++
   } else {
     const currentWindow = await chrome.windows.get(destination)
     if (currentWindow.incognito) throw new Error('Choose a regular Chrome window.')
@@ -35,7 +35,7 @@ export async function restoreTabs(unique: Set<string>, windowId?: number) {
       failed++
     }
   }
-  if (!opened && !reused) throw new Error('Chrome could not reopen these tabs.')
+  if (unique.size > 0 && !opened && !reused) throw new Error('Chrome could not reopen these tabs.')
   if (windowId !== undefined && firstTabId !== undefined) {
     await chrome.tabs.update(firstTabId, { active: true }).catch(() => undefined)
   }

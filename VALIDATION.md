@@ -1,3 +1,11 @@
+# WhereWasI 0.3.0 auto-save validation
+
+On November 28, 2026 the production build and all nine tests passed on Windows with Chrome for Testing. The complete test suite took 54.6 seconds.
+
+The two-window scenario resumed “Test” and “Researching payment Gateways” in separate dedicated windows. Closing the second window moved only that workspace to Frozen and preserved its ordered URL list. The first workspace stayed Active. The tests also covered adding tabs, navigation, reordering, duplicate removal, Undo, exclusions, pause, archive, restart, and restoring 20 of 20 permitted URLs.
+
+An in-place upgrade from 0.2.1 reset a legacy Active label to Frozen without changing the saved tasks, reading links, notes, URLs or exclusions. Physical OS hotkey conflicts and multi-week participant outcomes remain outside this automated run.
+
 # WhereWasI 0.2.1 migration validation
 
 On November 28, 2026, strict TypeScript checks and the Vite production build passed. All eight Playwright tests passed in 48.2 seconds, including two browser-independent rule tests and six Chrome tests.

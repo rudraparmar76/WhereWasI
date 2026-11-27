@@ -21,3 +21,6 @@ export function requestTabClosure(
 ) {
   return command({ kind: 'closeSaved', workspaceId, windowId, candidates })
 }
+
+export const pauseAutosave = (workspaceId: string) => command({ kind: 'pause', workspaceId })
+export const undoTabRemoval = (workspaceId: string) => command({ kind: 'undo', workspaceId })

@@ -1,10 +1,10 @@
 # WhereWasI architecture and function guide
 
-WhereWasI 0.2.1 ships as one Manifest V3 extension. Each service is an ordinary local TypeScript module with a defined responsibility. Chrome runs the popup, dashboard, side panel, reminder, and service worker in separate execution contexts. They share the extension's origin and the same IndexedDB database. All five contexts are released together.
+WhereWasI 0.3.0 ships as one Manifest V3 extension. Each service is an ordinary local TypeScript module with a defined responsibility. Chrome runs the popup, dashboard, side panel, reminder, and service worker in separate execution contexts. They share the extension's origin and the same IndexedDB database. All five contexts are released together.
 
 ## Follow one click
 
-When the user clicks **Resume**, a page calls `reopen` to resolve the chosen destination. `requestResume` sends a typed Chrome message. The worker checks the sender and payload, then `dispatch` acquires a lock for that workspace. The resume service reads saved URLs and exclusions, asks `restoreTabs` to reopen them, records the new status and window association, and calls `showReminder` if a next action exists. It sends counts back to the page. The library subscription observes the database change separately.
+When the user clicks **Resume**, a page calls `reopen` to resolve the chosen destination. `requestResume` sends a typed Chrome message. The worker checks the sender and payload and queues commands alongside auto-save events. Resume also acquires a lock for that workspace. The resume service reads saved URLs and exclusions, asks `restoreTabs` to reopen them, records the new status and window association, and calls `showReminder` if a next action exists. It sends counts back to the page. The library subscription observes the database change separately.
 
 ```text
 entries → pages → feature components → local services → IndexedDB
@@ -102,8 +102,25 @@ The UI calls services directly for durable library edits. The worker runs freeze
 | `date` | Format a stored timestamp using the user's locale. |
 | `errorText` | Convert an error or other thrown value into displayable text. |
 
+## Dedicated-window auto-save
+
+The worker installs the tab and window listeners in `services/autosave.ts`. Only a dedicated new-window resume begins tracking. The window-to-workspace binding and optional undo URL live in Chrome session storage. IndexedDB stores the actual saved tab list. A serialized queue orders snapshots, pause commands and window-close cleanup. Events from an unrelated window do not trigger a tab query. A window-closing event disables pending snapshots and leaves the last committed list intact.
+
+| Function | Responsibility |
+| --- | --- |
+| `installTracking`, `initialize` | Register the MV3 listeners, restore live bindings after worker suspension, and freeze orphaned Active records. |
+| `ordered` | Sequence browser events and explicit commands so stale snapshots cannot overwrite later changes. |
+| `sessionForWindow`, `sessionForWorkspace` | Locate a binding by its browser window or saved task. |
+| `startTracking`, `stopTracking`, `setFrozen` | Manage bindings and update the visible workspace status. |
+| `synchronize` | Reconcile ordered, eligible unique URLs from one tracked window in one database transaction. |
+| `freezeSession` | Save the latest snapshot and stop tracking while leaving the window open. |
+| `undoRemoval` | Reopen the last removed eligible URL in its own workspace window. |
+| `TrackingControls` | Show auto-save status, Pause and Undo in the toolbar, dashboard and side panel. |
+
 ## Data compatibility and verification
 
-The database retains its name (`wherewasi`), Dexie schema version (1), table names, indexes and record formats. Existing workspace IDs also continue to identify their tabs and reading links. The browser-facing popup, panel, reminder, dashboard and worker paths are stable. Keeping the same installation directory and Chrome profile preserves the extension origin during an unpacked upgrade.
+Schema version 2 changes legacy Active status to Frozen. This prevents old resumed tasks from silently opting existing windows into auto-save.
 
-Run `npm ci`, `npm run build`, `npx playwright install chromium`, then `npm test`. To include the upgrade test, set `WHEREWASI_PREVIOUS_BUILD` to a separate unpacked copy of 0.2.0 before running the suite. The test copies it into a disposable directory, creates real records, updates that installation to the new bundle, compares the full export, and resumes the original task.
+The database retains its name (`wherewasi`), table names, indexes and record formats. Existing workspace IDs also continue to identify their tabs and reading links. The browser-facing popup, panel, reminder, dashboard and worker paths are stable. Keeping the same installation directory and Chrome profile preserves the extension origin during an unpacked upgrade.
+
+Run `npm ci`, `npm run build`, `npx playwright install chromium`, then `npm test`. To include the upgrade test, set `WHEREWASI_PREVIOUS_BUILD` to a separate unpacked copy of 0.2.1 before running the suite. The test copies it into a disposable directory, creates real records, updates that installation to the new bundle, compares the full export, and resumes the original task.
