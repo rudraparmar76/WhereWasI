@@ -1,0 +1,115 @@
+import { useState } from 'react'
+import type { Workspace } from '../../domain/types'
+import { deleteWorkspace, setArchived } from '../../services/workspaces'
+import { date } from '../../shared/format'
+import { useLibrary } from '../../shared/useLibrary'
+import { useAction } from '../../shared/useAction'
+import { reopen } from '../resume/reopen'
+import { Context } from './Context'
+import { WorkspaceEditor } from './WorkspaceEditor'
+import { LaterRow } from '../reading/LaterRow'
+
+export function WorkspaceCard({
+  workspace,
+  library,
+  action,
+  destination,
+}: {
+  workspace: Workspace
+  library: ReturnType<typeof useLibrary>
+  action: ReturnType<typeof useAction>
+  destination: string
+}) {
+  const [editing, setEditing] = useState(false)
+  const [confirmDelete, setConfirmDelete] = useState(false)
+  const tabs = library.tabs
+    .filter((tab) => tab.workspaceId === workspace.id)
+    .sort((a, b) => a.position - b.position)
+  const later = library.later.filter((item) => item.workspaceId === workspace.id)
+  return (
+    <article className="card">
+      <div className="card-heading">
+        <span className={'status ' + workspace.status}>{workspace.status}</span>
+        <small>Saved {date(workspace.updatedAt)}</small>
+      </div>
+      <h2>{workspace.name}</h2>
+      <Context workspace={workspace} />
+      <div className="metadata">
+        {tabs.length} {tabs.length === 1 ? 'tab' : 'tabs'}
+        {workspace.lastResumedAt && ' · Resumed ' + date(workspace.lastResumedAt)}
+      </div>
+      <div className="actions">
+        <button
+          className="primary"
+          disabled={action.busy}
+          onClick={() => void action.act(() => reopen(workspace.id, destination))}
+        >
+          Resume
+        </button>
+        <button onClick={() => setEditing(!editing)} aria-expanded={editing}>
+          {editing ? 'Done editing' : 'Edit'}
+        </button>
+        <button
+          disabled={action.busy}
+          onClick={() =>
+            void action.act(async () => {
+              await setArchived(workspace.id, workspace.status !== 'archived')
+              return workspace.status === 'archived'
+                ? 'Workspace moved to Frozen.'
+                : 'Workspace archived.'
+            })
+          }
+        >
+          {workspace.status === 'archived' ? 'Unarchive' : 'Archive'}
+        </button>
+        <button className="danger" onClick={() => setConfirmDelete(!confirmDelete)}>
+          Delete
+        </button>
+      </div>
+      {confirmDelete && (
+        <div className="confirm">
+          <p>Delete this workspace and its saved tabs? Reading links will become unassigned.</p>
+          <button
+            className="danger"
+            disabled={action.busy}
+            onClick={() =>
+              void action.act(async () => {
+                await deleteWorkspace(workspace.id)
+                return 'Workspace deleted.'
+              })
+            }
+          >
+            Confirm delete
+          </button>{' '}
+          <button onClick={() => setConfirmDelete(false)}>Cancel</button>
+        </div>
+      )}
+      {editing ? (
+        <WorkspaceEditor workspace={workspace} tabs={tabs} action={action} />
+      ) : (
+        tabs.length > 0 && (
+          <details className="editor">
+            <summary>View tabs</summary>
+            <ul className="tab-list">
+              {tabs.map((tab) => (
+                <li key={tab.id}>
+                  <a href={tab.url} target="_blank" rel="noreferrer">
+                    {tab.title}
+                  </a>
+                </li>
+              ))}
+            </ul>
+          </details>
+        )
+      )}
+      {later.length > 0 && (
+        <details className="editor">
+          <summary>Read later · {later.length}</summary>
+          {later.map((item) => (
+            <LaterRow key={item.id} item={item} workspaces={library.workspaces} action={action} />
+          ))}
+        </details>
+      )}
+    </article>
+  )
+}

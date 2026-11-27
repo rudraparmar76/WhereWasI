@@ -1,3 +1,13 @@
+# WhereWasI 0.2.1 migration validation
+
+On November 28, 2026, strict TypeScript checks and the Vite production build passed. All eight Playwright tests passed in 48.2 seconds, including two browser-independent rule tests and six Chrome tests.
+
+The in-place upgrade test created a workspace, a saved tab, an associated reading item, and an excluded domain using the released 0.2.0 extension. It closed Chrome, replaced the bundle at the same installation path, and reopened the same profile using 0.2.1. Chrome reported the same extension ID. The full JSON exports before and after the upgrade were deeply equal, and the original workspace resumed with the correct next-action reminder.
+
+The regression suite restored 20 of 20 distinct URLs in order. Median automated save time across five 20-tab freezes was 2.061 seconds. Prior coverage limits for actual OS hotkey conflicts, retention and participant feedback still apply.
+
+See the [architecture and function guide](docs/ARCHITECTURE.md) for the migration layout. Historical results follow.
+
 # WhereWasI 0.2.0 validation
 
 On November 27, 2026, the production build passed TypeScript checking and all five Playwright browser tests in 47.9 seconds on Windows. The tests loaded the packaged extension in Chrome for Testing using isolated profiles.

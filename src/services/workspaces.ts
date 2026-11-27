@@ -1,0 +1,67 @@
+import { db } from '../storage/database'
+import { preferences } from './settings'
+import { allowedUrl } from '../domain/urlPolicy'
+
+export async function deleteWorkspace(workspaceId: string) {
+  await db.transaction('rw', db.workspaces, db.tabs, db.later, async () => {
+    await db.workspaces.delete(workspaceId)
+    await db.tabs.where('workspaceId').equals(workspaceId).delete()
+    await db.later
+      .where('workspaceId')
+      .equals(workspaceId)
+      .modify((item) => {
+        delete item.workspaceId
+      })
+  })
+}
+
+export function getWorkspace(id: string) {
+  return db.workspaces.get(id)
+}
+
+export async function updateWorkspace(
+  id: string,
+  name: string,
+  description: string,
+  nextAction: string,
+) {
+  if (!name.trim()) throw new Error('Enter a workspace name.')
+  await db.workspaces.update(id, {
+    name: name.trim(),
+    description: description.trim(),
+    nextAction: nextAction.trim(),
+    updatedAt: Date.now(),
+  })
+}
+
+export function setArchived(id: string, archived: boolean) {
+  return db.workspaces.update(id, { status: archived ? 'archived' : 'frozen' })
+}
+
+export async function removeSavedTab(workspaceId: string, tabId: string) {
+  await db.transaction('rw', db.tabs, db.workspaces, async () => {
+    const tab = await db.tabs.get(tabId)
+    if (tab?.workspaceId !== workspaceId) return
+    await db.tabs.delete(tabId)
+    await db.workspaces.update(workspaceId, { updatedAt: Date.now() })
+  })
+}
+
+export async function appendSavedTab(workspaceId: string, input: string) {
+  await db.transaction('rw', db.tabs, db.workspaces, db.settings, async () => {
+    const url = allowedUrl(input, await preferences())
+    if (!url) throw new Error('Enter an allowed HTTP or HTTPS URL.')
+    if (!(await getWorkspace(workspaceId))) throw new Error('This workspace was deleted.')
+    const tabs = await db.tabs.where('workspaceId').equals(workspaceId).sortBy('position')
+    const now = Date.now()
+    await db.tabs.add({
+      id: crypto.randomUUID(),
+      workspaceId,
+      url: url.href,
+      title: url.hostname,
+      position: (tabs.at(-1)?.position ?? -1) + 1,
+      capturedAt: now,
+    })
+    await db.workspaces.update(workspaceId, { updatedAt: now })
+  })
+}

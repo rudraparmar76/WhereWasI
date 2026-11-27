@@ -1,0 +1,23 @@
+import type { CloseCandidate, FreezeFields, Request, Results } from './protocol'
+
+async function command<T extends Request>(message: T): Promise<Results[T['kind']]> {
+  const reply = await chrome.runtime.sendMessage(message)
+  if (!reply || reply.error) throw new Error(reply?.error || 'The extension did not respond.')
+  return reply.value
+}
+
+export function requestFreeze(windowId: number, fields: FreezeFields, close: boolean) {
+  return command({ kind: 'freeze', windowId, fields, close })
+}
+
+export function requestResume(workspaceId: string, windowId?: number) {
+  return command({ kind: 'resume', workspaceId, windowId })
+}
+
+export function requestTabClosure(
+  workspaceId: string,
+  windowId: number,
+  candidates: CloseCandidate[],
+) {
+  return command({ kind: 'closeSaved', workspaceId, windowId, candidates })
+}

@@ -44,3 +44,7 @@ npm test
 
 Playwright loads the production extension into a disposable Chrome for Testing profile. It routes fixture pages locally and uses real extension storage, tabs, windows and service worker APIs. The tests exercise all three delivery phases and relaunch the browser with the same profile to verify recovery.
 
+
+## Architecture
+
+See the [local services and function guide](docs/ARCHITECTURE.md) for the source layout, command flow, and responsibilities of each production function.
