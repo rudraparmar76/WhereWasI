@@ -2,7 +2,7 @@ import { useEffect, useState, type FormEvent, type ReactNode } from 'react'
 import { createRoot } from 'react-dom/client'
 import { liveQuery } from 'dexie'
 import { allowedUrl, capture, clearData, db, deleteWorkspace, exportData, id, preferences, saveLater, type Later, type SavedTab, type Workspace } from './model'
-import { freeze, resume } from './commands'
+import { closeSavedTabs, freeze, resume } from './commands'
 import './style.css'
 
 const date = (n: number) => new Date(n).toLocaleDateString(undefined, { month: 'short', day: 'numeric', year: 'numeric' })
@@ -52,15 +52,17 @@ async function reopen(workspaceId: string, destination: string) {
   const current = destination === 'current' ? await chrome.windows.getCurrent() : undefined
   if (current && current.id === undefined) throw new Error('Chrome did not find the current window.')
   const result = await resume(workspaceId, current?.id)
-  return `Opened ${result.opened} · Reused ${result.reused} · Skipped ${result.skipped} · Failed ${result.failed}`
+  return `Opened ${result.opened} · Reused ${result.reused} · Skipped ${result.skipped} · Failed ${result.failed}${result.reminderFailed ? " · Open the side panel to see your next action." : ""}`
 }
 
 function FreezeForm({ onSaved, action }: { onSaved: (workspace: Workspace) => void; action: ReturnType<typeof useAction> }) {
   const [windowId, setWindowId] = useState<number>()
   const [snapshot, setSnapshot] = useState<Awaited<ReturnType<typeof capture>>>()
-  const [name, setName] = useState('')
+  const [customName, setName] = useState<string>()
   const [note, setNote] = useState('')
   const [next, setNext] = useState('')
+  const name = customName ?? (note.trim() || next.trim()).split(/[.!?](?:\s|$)|\n/)[0].slice(0, 160).trim()
+  const [receipt, setReceipt] = useState<Awaited<ReturnType<typeof freeze>>>()
   const [close, setClose] = useState(false)
   const [loadError, setLoadError] = useState('')
   useEffect(() => {
@@ -70,8 +72,6 @@ function FreezeForm({ onSaved, action }: { onSaved: (workspace: Workspace) => vo
       setWindowId(window.id)
       const snapshot = await capture(window.id)
       setSnapshot(snapshot)
-      const suggested = snapshot.eligible.find(tab => tab.id === snapshot.active?.id) ?? snapshot.eligible[0]
-      setName(suggested?.title || '')
     })().catch(error => setLoadError(errorText(error)))
   }, [])
   async function submit(event: FormEvent) {
@@ -79,10 +79,23 @@ function FreezeForm({ onSaved, action }: { onSaved: (workspace: Workspace) => vo
     if (windowId === undefined) return
     await action.act(async () => {
       const result = await freeze(windowId, { name, description: note.trim(), nextAction: next.trim() }, close)
-      onSaved(result.workspace)
+      if (close) setReceipt(result)
+      else onSaved(result.workspace)
       setClose(false)
-      return `Saved ${result.saved} tabs · Skipped ${result.skipped}${close ? ` · Closed ${result.closed}` : ''}`
+      return `Saved ${result.saved} tabs · Skipped ${result.skipped}`
     })
+  }
+  if (receipt && windowId !== undefined) {
+    const done = () => { setReceipt(undefined); onSaved(receipt.workspace) }
+    return <section className="card stack" aria-label="Saved workspace">
+      <h2>{receipt.workspace.name} saved</h2><p>Your {receipt.saved} captured tabs are still open.</p>
+      <button className="primary" disabled={action.busy} onClick={() => void action.act(async () => {
+        const closed = await closeSavedTabs(receipt.workspace.id, windowId, receipt.candidates)
+        done()
+        return 'Closed ' + closed + ' of ' + receipt.saved + ' saved tabs.'
+      })}>Close saved tabs</button>
+      <button disabled={action.busy} onClick={done}>Keep tabs open</button>
+    </section>
   }
   return <form onSubmit={submit} className="stack">
     <div className="capture-summary">
@@ -92,7 +105,8 @@ function FreezeForm({ onSaved, action }: { onSaved: (workspace: Workspace) => vo
         {snapshot.skipped.length > 0 && <details><summary>Skipped tabs</summary><ul>{snapshot.skipped.map(tab => <li key={tab.id}>{tab.title || tab.url || 'Restricted page'}</li>)}</ul></details>}
       </> : 'Checking this window…'}
     </div>
-    <label>Workspace name<input required value={name} onChange={e => setName(e.target.value)} maxLength={160} /></label>
+    <label>Workspace name<input placeholder="What task are you pausing?" required value={name} onChange={e => setName(e.target.value)} maxLength={160} /></label>
+    {!name && snapshot?.active?.title && snapshot.eligible.some(tab => tab.id === snapshot.active?.id) && <button type="button" onClick={() => setName(snapshot.active!.title!.slice(0, 160))}>Use current page title</button>}
     <label>Where you left off<input value={note} onChange={e => setNote(e.target.value)} placeholder="What were you working on?" /></label>
     <label>Next action<input value={next} onChange={e => setNext(e.target.value)} placeholder="What will you do first?" /></label>
     <label className="inline"><input type="checkbox" checked={close} onChange={e => setClose(e.target.checked)} /> Close captured tabs after saving</label>
@@ -126,6 +140,10 @@ function Popup() {
   const library = useLibrary()
   const action = useAction()
   const [later, setLater] = useState(false)
+  const [shortcutMissing, setShortcutMissing] = useState(false)
+  useEffect(() => {
+    void chrome.commands.getAll().then(commands => setShortcutMissing(!commands.find(c => c.name === '_execute_action')?.shortcut))
+  }, [])
   const [currentId, setCurrentId] = useState<number>()
   useEffect(() => { void chrome.windows.getCurrent().then(w => setCurrentId(w.id)) }, [])
   const [saved, setSaved] = useState<Workspace>()
@@ -137,6 +155,7 @@ function Popup() {
     {later ? <LaterForm workspaces={library.workspaces} action={action} /> : <FreezeForm onSaved={setSaved} action={action} />}
     <button className="secondary full" onClick={() => setLater(!later)}>{later ? 'Back to Freeze' : 'Save this link for later'}</button>
     <button disabled={currentId === undefined} onClick={() => void action.act(async () => { await chrome.sidePanel.open({ windowId: currentId! }) })}>Open side panel</button>
+    {shortcutMissing && <p>The toolbar shortcut is unassigned. <button onClick={() => void action.act(async () => { await chrome.tabs.create({ url: 'chrome://extensions/shortcuts' }) })}>Set shortcut</button></p>}
     {recent && !later && <div className="resume-row"><Destination value={destination} set={setDestination} /><button disabled={action.busy} onClick={() => void action.act(() => reopen(recent.id, destination))}>Resume {recent.name}</button></div>}
     {action.feedback}
   </main>

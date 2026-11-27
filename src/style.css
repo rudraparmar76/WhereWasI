@@ -23,3 +23,5 @@ small,.metadata,.url{font-size:.85rem;color:#52665a}.metadata{margin:18px 0 10px
 .create{max-width:620px;margin-bottom:18px}.later-title{font-weight:650}.compact header button{font-size:.84rem}.settings{max-width:690px}.settings h2{margin-bottom:0}
 @media(max-width:720px){.shell{display:block}.sidebar{padding:15px;gap:12px}.sidebar nav{display:flex;flex-wrap:wrap;gap:2px}.sidebar nav button{padding:6px}.local{display:none}.library{padding:18px}.library-header{align-items:start}.card,.later-row{padding:16px}}
 
+
+.reminder{max-width:560px;margin:clamp(24px,12vh,150px) auto;padding:32px}.reminder h1{font-size:2.4rem}.reminder .next{font-size:1.25rem;padding:14px}

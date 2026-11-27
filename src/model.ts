@@ -64,6 +64,7 @@ function tabAllowed(tab: chrome.tabs.Tab, excluded: string[]) {
 }
 
 export async function capture(windowId: number) {
+  if (!await chrome.permissions.contains({ permissions: ['tabs'] })) throw new Error('Tab access is missing. Check WhereWasI in Chrome extension settings.')
   const [tabs, excluded] = await Promise.all([chrome.tabs.query({ windowId }), preferences()])
   const eligible = tabs.filter(tab => tabAllowed(tab, excluded)).sort((a, b) => a.index - b.index)
   return { eligible, skipped: tabs.filter(tab => !eligible.includes(tab)), active: tabs.find(tab => tab.active) }
@@ -83,19 +84,28 @@ export async function freeze(windowId: number, fields: Pick<Workspace, 'name' | 
       title: tab.title || tab.pendingUrl || tab.url!, position, capturedAt: now,
     })))
   })
-  const closed = close ? await Promise.allSettled(snapshot.eligible.map(async tab => {
-    if (tab.id === undefined) return false
-    const current = await chrome.tabs.get(tab.id)
-    if (current.windowId !== windowId || (current.pendingUrl ?? current.url) !== (tab.pendingUrl ?? tab.url) || current.incognito) return false
-    await chrome.tabs.remove(tab.id)
+  const candidates = close ? snapshot.eligible.flatMap(tab => tab.id === undefined ? [] : [{
+    id: tab.id, url: tab.pendingUrl ?? tab.url!,
+  }]) : []
+  return { workspace, saved: snapshot.eligible.length, skipped: snapshot.skipped.length, candidates }
+}
+
+export async function closeSavedTabs(workspaceId: string, windowId: number, candidates: { id: number; url: string }[]) {
+  const saved = new Set((await db.tabs.where('workspaceId').equals(workspaceId).toArray()).map(tab => tab.url))
+  const excluded = await preferences()
+  const results = await Promise.allSettled(candidates.map(async candidate => {
+    if (!saved.has(candidate.url)) return false
+    const tab = await chrome.tabs.get(candidate.id)
+    if (tab.windowId !== windowId || !tabAllowed(tab, excluded) || (tab.pendingUrl ?? tab.url) !== candidate.url) return false
+    await chrome.tabs.remove(candidate.id)
     return true
-  })) : []
-  return { workspace, saved: snapshot.eligible.length, skipped: snapshot.skipped.length,
-    closed: closed.filter(item => item.status === 'fulfilled' && item.value).length }
+  }))
+  return results.filter(result => result.status === 'fulfilled' && result.value).length
 }
 
 export async function resume(workspaceId: string, windowId?: number) {
-  if (!(await db.workspaces.get(workspaceId))) throw new Error('This workspace was deleted.')
+  const workspace = await db.workspaces.get(workspaceId)
+  if (!workspace) throw new Error('This workspace was deleted.')
   const [stored, excluded] = await Promise.all([db.tabs.where('workspaceId').equals(workspaceId).sortBy('position'), preferences()])
   const unique = new Set(stored.flatMap(tab => {
     const url = allowedUrl(tab.url, excluded)
@@ -105,12 +115,14 @@ export async function resume(workspaceId: string, windowId?: number) {
   let opened = 0
   let reused = 0
   let failed = 0
+  let firstTabId: number | undefined
   let destination = windowId
   if (destination === undefined) {
     const urls = [...unique]
     const first = urls[0]
     const created = await chrome.windows.create({ url: first, focused: true, incognito: false })
     if (created?.id === undefined) throw new Error('Chrome did not open a window.')
+    firstTabId = created.tabs?.[0]?.id
     destination = created.id
     unique.delete(first)
     opened++
@@ -119,8 +131,8 @@ export async function resume(workspaceId: string, windowId?: number) {
     if (currentWindow.incognito) throw new Error('Choose a regular Chrome window.')
   }
   const existing = await chrome.tabs.query({ windowId: destination })
+  if (windowId === undefined) firstTabId ??= existing[0]?.id
   const open = new Map(existing.map(tab => [tab.pendingUrl ?? tab.url, tab]))
-  let firstTabId: number | undefined
   for (const url of unique) {
     const match = open.get(url)
     if (match) {
@@ -142,7 +154,19 @@ export async function resume(workspaceId: string, windowId?: number) {
   }
   await db.workspaces.update(workspaceId, { status: 'active', lastResumedAt: Date.now() })
   await chrome.storage.session.set({ ['context:' + destination]: workspaceId })
-  return { opened, reused, failed, skipped: stored.length - opened - reused - failed }
+  let reminderFailed = false
+  if (workspace.nextAction.trim()) {
+    const reminder = chrome.runtime.getURL('reminder.html')
+    const params = new URLSearchParams({ workspace: workspaceId })
+    if (firstTabId !== undefined) params.set('tab', String(firstTabId))
+    const url = reminder + '?' + params
+    const previous = existing.find(tab => (tab.pendingUrl || tab.url || '').startsWith(reminder + '?'))
+    try {
+      if (previous?.id !== undefined) await chrome.tabs.update(previous.id, { url, active: true })
+      else await chrome.tabs.create({ windowId: destination, url, active: true })
+    } catch { reminderFailed = true }
+  }
+  return { reminderFailed, opened, reused, failed, skipped: stored.length - opened - reused - failed }
 }
 
 export async function saveLater(tab: chrome.tabs.Tab, workspaceId?: string) {

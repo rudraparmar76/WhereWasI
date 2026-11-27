@@ -16,12 +16,14 @@ Open `chrome://extensions`, enable **Developer mode**, click **Load unpacked**, 
 ## Use
 
 - Open the toolbar popup or use **Alt+Shift+W**. Chrome lets you reassign the shortcut at `chrome://extensions/shortcuts`.
-- Name a workspace and optionally add a note and next action. Closing captured tabs requires checking the box each time. Resume the saved workspace to reopen them.
+- Write the task name yourself, or enter a context note or next action to suggest a name from its first sentence. You can explicitly choose the current page title in the toolbar popup. A typed name stays as entered. If you select tab closure, Freeze first shows the saved workspace and waits for **Close saved tabs** or **Keep tabs open**. Resume the saved workspace to reopen them.
 - Open the dashboard to edit names, notes, next actions and saved URLs, archive workspaces, or search by remembered text.
 - Use **Save this link for later** to capture the active page. Assign it now or in the Read later section.
-- Select a resume destination above the cards. In the current window, matching URLs are reused. New windows preserve saved order and skip repeated URLs.
+- Select a resume destination above the cards. In the current window, matching URLs are reused. New windows preserve saved order and skip repeated URLs. When a next action is saved, Resume opens a temporary reminder tab in that window. **Continue to task** dismisses it and focuses the first restored page. An empty next action skips the reminder.
 - Choose **Open side panel** from the popup for the current window's task context.
 - Settings includes domain exclusions, JSON export and deletion. Removing a workspace keeps associated reading links as unassigned items.
+
+When updating an existing unpacked installation, replace the files in the same extension folder and click **Reload** on its card at `chrome://extensions`. Keeping the folder and Chrome profile preserves the extension identity and saved workspaces.
 
 ## Data and recovery
 

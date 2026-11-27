@@ -1,4 +1,27 @@
-# WhereWasI MVP validation
+# WhereWasI 0.2.0 validation
+
+On November 27, 2026, the production build passed TypeScript checking and all five Playwright browser tests in 47.9 seconds on Windows. The tests loaded the packaged extension in Chrome for Testing using isolated profiles.
+
+| Scenario | Observed result |
+| --- | --- |
+| Task naming | An unrelated page title was absent from the initial name field. A context note supplied its first sentence as the suggested name. A typed task name survived subsequent note edits. |
+| Resume with a next action | The current-window and new-window flows both opened a reminder for the correct workspace and next action. Continue dismissed the reminder. The restored URLs remained in order. |
+| Resume without a next action | Chrome opened the requested URLs directly. No reminder tab appeared. |
+| Freeze with tab closure | After save, the confirmation appeared with all three eligible tabs still open. Close saved tabs then closed them. Keep tabs open preserved a second fixture. A forced quota failure left all 20 original tabs open. |
+| Crash, discarded tabs, redirects and offline mode | A discarded page's final redirected URL survived capture and a forced crash of the test browser. After reopening the same profile, Chrome opened both stored URLs while offline. These checks measure URL restoration, not offline page availability. |
+| Privacy and permissions | The extension had no incognito access and could not enumerate a private fixture page. A test installation without tab permission showed a recovery message and disabled Freeze. |
+| Keyboard and browser surfaces | The real Chrome action opened its popup and launched the native side panel. A test installation with no shortcut assignment showed the Set shortcut control. Physical key delivery and conflicts with global OS hotkeys require a desktop check. |
+| Regression suite | Search, edits, exclusions, archiving, Read later, export, deletion, session recovery and duplicate suppression passed. All 20 distinct fixture URLs reopened in order. Median automated freeze time was 2.093 seconds over five saves. |
+
+The participant pilot has a protocol in PILOT.md. Retention and the usefulness of the reminder require observations across multiple days. Existing workspace names can be corrected through Edit. New naming suggestions apply when freezing a task.
+
+## Reproduce
+
+Run npm ci, npm run build, npx playwright install chromium, and npm test in the repository root. The tests use disposable profiles and local fixture pages.
+
+---
+
+## Historical results for version 0.1.0
 
 The three automated browser tests passed in 34.9 seconds on Windows using Chrome for Testing 159.0.8154.6. The test run followed a clean npm install from the lockfile, TypeScript checking, and a production build. Tests loaded that build as an unpacked extension in disposable profiles.
 
