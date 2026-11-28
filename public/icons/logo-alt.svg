@@ -1,0 +1,30 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" fill="none">
+  <defs>
+    <linearGradient id="bg" x1="16" y1="8" x2="112" y2="120" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#276E59" />
+      <stop offset="100%" stop-color="#174D3D" />
+    </linearGradient>
+  </defs>
+  <rect width="128" height="128" rx="28" fill="url(#bg)" />
+  <!-- Browser window frame -->
+  <rect x="24" y="28" width="80" height="72" rx="12" fill="#F7F8E9" />
+  <rect x="24" y="28" width="80" height="18" rx="12" fill="#A5B785" />
+  <rect x="24" y="38" width="80" height="8" fill="#A5B785" />
+  <circle cx="35" cy="37" r="2.8" fill="#215E4C" />
+  <circle cx="44" cy="37" r="2.8" fill="#215E4C" />
+  <!-- Pause-to-resume arc inside window -->
+  <path
+    d="M84 68a20 20 0 1 1-14-19"
+    stroke="#215E4C"
+    stroke-width="7.5"
+    stroke-linecap="round"
+  />
+  <!-- Amber resume arrowhead -->
+  <path
+    d="M66 42l14 7-11 11z"
+    fill="#D08725"
+  />
+  <!-- Bookmark notch accent -->
+  <circle cx="64" cy="70" r="5" fill="#D08725" />
+</svg>
+

@@ -33,14 +33,31 @@ function getBuiltInLanguageModel(): BuiltInLanguageModelApi | undefined {
   return scope.LanguageModel ?? scope.ai?.languageModel
 }
 
+let warmupStarted = false
+
+function warmupModel(api: BuiltInLanguageModelApi) {
+  if (warmupStarted) return
+  warmupStarted = true
+  void api
+    .create(MODEL_OUTPUT_OPTIONS)
+    .then((session) => session.destroy?.())
+    .catch(() => {
+      warmupStarted = false
+    })
+}
+
 async function isBuiltInAvailable(api: BuiltInLanguageModelApi): Promise<boolean> {
   if (api.availability) {
     const status = await api.availability(MODEL_OUTPUT_OPTIONS)
-    return status === 'available' || status === 'readily'
+    if (status === 'available' || status === 'readily') return true
+    if (status === 'downloadable' || status === 'after-download') warmupModel(api)
+    return false
   }
   if (api.capabilities) {
     const caps = await api.capabilities()
-    return caps.available === 'readily' || caps.available === 'available'
+    if (caps.available === 'readily' || caps.available === 'available') return true
+    if (caps.available === 'after-download' || caps.available === 'downloadable') warmupModel(api)
+    return false
   }
   return false
 }
