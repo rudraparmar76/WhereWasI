@@ -9,6 +9,16 @@ test('The Chrome action opens its popup and the popup opens the native side pane
   try {
     const worker = ctx.serviceWorkers()[0] ?? await ctx.waitForEvent('serviceworker')
     const page = ctx.pages()[0]
+    const origin = 'chrome-extension://' + new URL(worker.url()).host
+    await ctx.route('https://layout.example.test/**', route => route.fulfill({ contentType: 'text/html', body: '<title>Payment research</title>' }))
+    await page.goto('https://layout.example.test/notes')
+    const setup = await ctx.newPage()
+    await setup.goto(origin + '/popup.html')
+    const workspace = 'Payment research and subscription revenue reporting '.repeat(3).trim()
+    await setup.getByLabel('Workspace name').fill(workspace)
+    await setup.getByRole('button', { name: 'Freeze workspace', exact: true }).click()
+    await expect(setup.getByRole('status')).toContainText('Saved 1 tabs')
+    await setup.close()
     await page.bringToFront()
     const cdp = await ctx.newCDPSession(page)
     await worker.evaluate(() => chrome.action.openPopup())
@@ -31,6 +41,13 @@ test('The Chrome action opens its popup and the popup opens the native side pane
     }
     const button = "Array.from(document.querySelectorAll('button')).find(b => b.textContent === 'Open side panel' && !b.disabled)"
     await expect.poll(() => run('Boolean(' + button + ')')).toBe(true)
+    await run("Array.from(document.querySelectorAll('button')).find(b => b.textContent === 'Save this link for later').click()")
+    await expect.poll(() => run("document.querySelector('select[aria-label=Workspace]')?.options.length")).toBe(2)
+    await run("const picker = document.querySelector('select'); picker.selectedIndex = 1; picker.dispatchEvent(new Event('change', {bubbles:true}))")
+    const size = await run('({width:document.body.clientWidth, overflow:document.documentElement.scrollWidth-document.documentElement.clientWidth})')
+    expect(size.width).toBeGreaterThanOrEqual(320)
+    expect(size.width).toBeLessThanOrEqual(390)
+    expect(size.overflow).toBe(0)
     await run(button + '.click()')
     await expect.poll(async () => (await targets()).some(t => t.url.endsWith('/panel.html'))).toBe(true)
   } finally { await ctx.close() }

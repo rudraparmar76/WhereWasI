@@ -66,6 +66,7 @@ export function Panel() {
             Workspace
             <select
               aria-label="Workspace"
+              title={workspace.name}
               value={workspace.id}
               onChange={(e) => setSelected(e.target.value)}
             >

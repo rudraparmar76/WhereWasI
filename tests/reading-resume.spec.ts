@@ -72,6 +72,11 @@ test('move duplicate tabs to workspace reading, then reopen once without capturi
     )
     await expect.poll(() => ctx.pages().some((p) => p.url() === popupUrl)).toBe(true)
     const form = ctx.pages().find((p) => p.url() === popupUrl)!
+    // Chrome may report an empty URL while the newly created tab is opening.
+    await expect.poll(() => form.evaluate(async () => {
+      const [tab] = await chrome.tabs.query({ currentWindow: true, active: true })
+      return tab?.status === 'complete' ? tab.url : undefined
+    })).toBe(guide)
     await form
       .getByRole('button', { name: 'Save this link for later' })
       .evaluate((button: HTMLButtonElement) => button.click())

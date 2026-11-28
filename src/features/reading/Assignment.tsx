@@ -14,6 +14,7 @@ export function Assignment({
       Workspace
       <select
         aria-label="Workspace"
+        title={workspaces.find((workspace) => workspace.id === selected)?.name ?? 'Unassigned'}
         value={selected ?? ''}
         onChange={(e) => change(e.target.value)}
       >

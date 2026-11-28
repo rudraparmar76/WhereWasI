@@ -1,3 +1,9 @@
+# WhereWasI 0.5.1 layout validation
+
+The previous release overflowed the toolbar popup by 184 CSS pixels with a long workspace name selected. In 0.5.1, the same data produced zero horizontal overflow at popup widths of 320 and 390 pixels, side-panel widths of 280 and 400 pixels, and dashboard widths of 360, 1024 and 1600 pixels. Expanded reading cards kept their controls, full link titles and URLs inside the card bounds. The native Chrome toolbar popup and the upgrade from 0.5.0 also passed.
+
+On November 28, 2026, the production build passed and all 16 automated cases passed across two runs on Windows. The reading-resume test now waits for its fixture tab to finish opening. The local-server crash recovery case passed with loopback access on the first run and was blocked by the network sandbox on the second run.
+
 # WhereWasI 0.5.0 workspace reading validation
 
 On November 28, 2026, strict TypeScript checks, the production build and all 15 Playwright tests passed on Windows. The full suite took 1.5 minutes. The 0.4.1 upgrade test preserved the full exported data and confirmed that a legacy bookmark still resumed as a working tab.
