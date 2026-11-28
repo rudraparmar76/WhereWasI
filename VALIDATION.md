@@ -1,3 +1,9 @@
+# WhereWasI 0.5.0 workspace reading validation
+
+On November 28, 2026, strict TypeScript checks, the production build and all 15 Playwright tests passed on Windows. The full suite took 1.5 minutes. The 0.4.1 upgrade test preserved the full exported data and confirmed that a legacy bookmark still resumed as a working tab.
+
+In Chrome for Testing, saving an article with two copies open produced one workspace reading entry. Both browser tabs stayed open. Auto-save skipped the article on later tab events and restored the remaining working pages after window closure. The tests checked unassigned saves, workspace isolation, a single background open after opting in, and reuse of an existing destination tab. Blocked links and an injected Chrome tab creation failure kept their one-time request. A reading-only workspace could retry successfully without taking focus and then resume with zero tabs to open.
+
 # WhereWasI 0.4.1 popup validation
 
 On November 28, 2026, strict TypeScript checks, the production build and all 13 Playwright tests passed on Windows. The suite took 1.1 minutes. The Chrome tests included an in-place upgrade from 0.4.0 that preserved the extension ID and the exported workspace data.

@@ -27,23 +27,59 @@ export async function resume(workspaceId: string, windowId?: number) {
   }
   if (windowId !== undefined && sessionForWindow(windowId))
     throw new Error('Choose New window to keep these workspaces separate.')
-  const [stored, excluded] = await Promise.all([
-    db.tabs.where('workspaceId').equals(workspaceId).sortBy('position'),
-    preferences(),
-  ])
+  const [stored, reading, excluded] = await db.transaction(
+    'r',
+    db.tabs,
+    db.later,
+    db.settings,
+    () =>
+      Promise.all([
+        db.tabs.where('workspaceId').equals(workspaceId).sortBy('position'),
+        db.later.where('workspaceId').equals(workspaceId).toArray(),
+        preferences(),
+      ]),
+  )
+  const readingOnly = new Set(reading.filter((item) => item.readingOnly).map((item) => item.url))
   const unique = new Set(
     stored.flatMap((tab) => {
       const url = allowedUrl(tab.url, excluded)
+      return url && !readingOnly.has(url.href) ? [url.href] : []
+    }),
+  )
+  const queued = reading.filter((item) => item.nextResumeRequest)
+  const readingUrls = new Set(
+    queued.flatMap((item) => {
+      const url = allowedUrl(item.url, excluded)
       return url ? [url.href] : []
     }),
   )
-  if (!unique.size && (stored.length || windowId !== undefined))
-    throw new Error('This workspace has no eligible URLs.')
-  const { destination, existing, firstTabId, opened, reused, failed } = await restoreTabs(
-    unique,
-    windowId,
+  if (
+    !unique.size &&
+    !readingUrls.size &&
+    (stored.length || (windowId !== undefined && !readingOnly.size))
   )
-  const autoSaving = windowId === undefined && failed === 0
+    throw new Error('This workspace has no eligible URLs.')
+  const { destination, existing, firstTabId, opened, reused, failed, failedWorking, restored } =
+    await restoreTabs(unique, windowId, readingUrls)
+  // Only acknowledge the request that actually opened or reused its URL. A new request may have arrived mid-resume.
+  await db.transaction('rw', db.later, async () => {
+    for (const item of queued) {
+      if (restored.has(item.url)) {
+        await db.later
+          .where('id')
+          .equals(item.id)
+          .and(
+            (current) =>
+              current.workspaceId === workspaceId &&
+              current.nextResumeRequest === item.nextResumeRequest,
+          )
+          .modify((current) => {
+            delete current.nextResumeRequest
+          })
+      }
+    }
+  })
+  const autoSaving = windowId === undefined && failedWorking === 0
   await db.workspaces.update(workspaceId, { status: 'frozen', lastResumedAt: Date.now() })
   if (autoSaving) await startTracking(workspaceId, destination)
   await chrome.storage.session.set({ ['context:' + destination]: workspaceId })
@@ -57,6 +93,6 @@ export async function resume(workspaceId: string, windowId?: number) {
     opened,
     reused,
     failed,
-    skipped: stored.length - opened - reused - failed,
+    skipped: stored.length + queued.length - opened - reused - failed,
   }
 }

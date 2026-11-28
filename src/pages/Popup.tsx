@@ -82,7 +82,11 @@ export function Popup() {
         <>
           <h1>{later ? 'Save for later' : 'Freeze a task'}</h1>
           {later ? (
-            <LaterForm workspaces={library.workspaces} action={action} />
+            <LaterForm
+              currentWorkspaceId={workspace?.id}
+              workspaces={library.workspaces}
+              action={action}
+            />
           ) : (
             <FreezeForm onSaved={() => setView('home')} action={action} />
           )}

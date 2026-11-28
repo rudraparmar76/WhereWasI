@@ -22,6 +22,8 @@ export interface Later {
   url: string
   title: string
   workspaceId?: string
+  readingOnly?: boolean
+  nextResumeRequest?: string
   tags: string[]
   savedAt: number
   status: 'unread' | 'read'

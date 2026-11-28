@@ -1,19 +1,28 @@
-export async function restoreTabs(unique: Set<string>, windowId?: number) {
+export async function restoreTabs(
+  working: Set<string>,
+  windowId?: number,
+  reading = new Set<string>(),
+) {
+  const unique = new Set([...working, ...reading])
+  const restored = new Set<string>()
+  let failedWorking = 0
   let opened = 0
   let reused = 0
   let failed = 0
   let firstTabId: number | undefined
   let destination = windowId
   if (destination === undefined) {
-    const urls = [...unique]
-    const first = urls[0]
+    const first = working.values().next().value
     const created = await chrome.windows.create({ url: first, focused: true, incognito: false })
     if (created?.id === undefined) throw new Error('Chrome did not open a window.')
     firstTabId = created.tabs?.[0]?.id
     destination = created.id
     await chrome.storage.session.set({ ['internal-window:' + destination]: true })
-    unique.delete(first)
-    if (first) opened++
+    if (first) {
+      unique.delete(first)
+      restored.add(first)
+      opened++
+    }
   } else {
     const currentWindow = await chrome.windows.get(destination)
     if (currentWindow.incognito) throw new Error('Choose a regular Chrome window.')
@@ -25,20 +34,23 @@ export async function restoreTabs(unique: Set<string>, windowId?: number) {
     const match = open.get(url)
     if (match) {
       reused++
-      firstTabId ??= match.id
+      restored.add(url)
+      if (working.has(url)) firstTabId ??= match.id
       continue
     }
     try {
       const tab = await chrome.tabs.create({ windowId: destination, url, active: false })
-      firstTabId ??= tab.id
+      restored.add(url)
+      if (working.has(url)) firstTabId ??= tab.id
       opened++
     } catch {
       failed++
+      if (working.has(url)) failedWorking++
     }
   }
   if (unique.size > 0 && !opened && !reused) throw new Error('Chrome could not reopen these tabs.')
   if (windowId !== undefined && firstTabId !== undefined) {
     await chrome.tabs.update(firstTabId, { active: true }).catch(() => undefined)
   }
-  return { destination, existing, firstTabId, opened, reused, failed }
+  return { destination, existing, firstTabId, opened, reused, failed, failedWorking, restored }
 }

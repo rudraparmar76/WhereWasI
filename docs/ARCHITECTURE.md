@@ -1,10 +1,10 @@
 # WhereWasI architecture and function guide
 
-WhereWasI 0.4.1 ships as one Manifest V3 extension. Each service is an ordinary local TypeScript module with a defined responsibility. Chrome runs the popup, dashboard, side panel, reminder, and service worker in separate execution contexts. They share the extension's origin and the same IndexedDB database. All five contexts are released together.
+WhereWasI 0.5.0 ships as one Manifest V3 extension. Each service is an ordinary local TypeScript module with a defined responsibility. Chrome runs the popup, dashboard, side panel, reminder, and service worker in separate execution contexts. They share the extension's origin and the same IndexedDB database. All five contexts are released together.
 
 ## Follow one click
 
-When the user clicks **Resume**, a page calls `reopen` to resolve the chosen destination. `requestResume` sends a typed Chrome message. The worker checks the sender and payload and queues commands alongside auto-save events. Resume also acquires a lock for that workspace. The resume service reads saved URLs and exclusions, asks `restoreTabs` to reopen them, records the new status and window association, and calls `showReminder` if a next action exists. It sends counts back to the page. The library subscription observes the database change separately.
+When the user clicks **Resume**, a page calls `reopen` to resolve the chosen destination. `requestResume` sends a typed Chrome message. The worker checks the sender and payload and queues commands alongside auto-save events. Resume also acquires a lock for that workspace. The resume service reads saved URLs and exclusions, asks `restoreTabs` to reopen them, records the new status and window association, and calls `showReminder` if a next action exists. It opens queued reading URLs in the background and clears each successful request by its unique ID. Blocked or failed requests stay pending. It sends counts back to the page. The library subscription observes the database change separately.
 
 ```text
 entries → pages → feature components → local services → IndexedDB
@@ -47,8 +47,9 @@ The UI calls services directly for durable library edits. The worker runs freeze
 | workspaces | `appendSavedTab` | Check the workspace and current exclusions, append the URL after its last stored position, and update the modification time in one transaction. |
 | workspaces | `removeSavedTab` | Verify ownership of the saved tab, delete it, and update the parent task in one transaction. |
 | workspaces | `deleteWorkspace` | Delete the workspace and its captured tabs, and keep associated reading items as unassigned links. |
-| reading | `saveLater` | Check the active tab against privacy rules and write an unread item with an optional workspace association. |
-| reading | `assignReadingLink` | Set or clear a reading item's workspace association. |
+| reading | `saveLater` | Validate the active tab and store one reading entry per workspace and URL. A workspace assignment moves the URL out of its working list in the same transaction. |
+| reading | `assignReadingLink` | Move or unassign a reading entry and clear the previous one-time request. |
+| reading | `setOpenOnNextResume` | Queue or cancel a one-time background open for a workspace reading entry. |
 | reading | `setReadStatus` | Write the read or unread state chosen by the user. |
 | reading | `deleteReadingLink` | Delete one reading item by ID. |
 | settings | `preferences` | Read the saved domain exclusions, using an empty list on first use. |
@@ -133,10 +134,12 @@ Conversion rechecks exclusions and writes the workspace, saved tabs and draft de
 
 ## Data compatibility and verification
 
+New workspace reading entries use an optional `readingOnly` flag. Auto-save reads these entries in the same transaction that reconciles working tabs. A one-time open stores a request ID on the reading entry. Existing entries without these fields keep their previous resume behavior.
+
 Schema version 3 adds the drafts store. Existing profiles start with window drafts turned off. JSON exports include an additional drafts array.
 
 Schema version 2 changes legacy Active status to Frozen. This prevents old resumed tasks from silently opting existing windows into auto-save.
 
 The database retains its name (`wherewasi`), table names, indexes and record formats. Existing workspace IDs also continue to identify their tabs and reading links. The browser-facing popup, panel, reminder, dashboard and worker paths are stable. Keeping the same installation directory and Chrome profile preserves the extension origin during an unpacked upgrade.
 
-Run `npm ci`, `npm run build`, `npx playwright install chromium`, then `npm test`. To include the upgrade test, set `WHEREWASI_PREVIOUS_BUILD` to a separate unpacked copy of 0.4.0 before running the suite. The test copies it into a disposable directory, creates real records, updates that installation to the new bundle, compares the full export, and resumes the original task.
+Run `npm ci`, `npm run build`, `npx playwright install chromium`, then `npm test`. To include the upgrade test, set `WHEREWASI_PREVIOUS_BUILD` to a separate unpacked copy of 0.4.1 before running the suite. The test copies it into a disposable directory, creates real records, updates that installation to the new bundle, compares the full export, and resumes the original task.

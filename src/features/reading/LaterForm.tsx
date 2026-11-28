@@ -7,13 +7,17 @@ import { Assignment } from './Assignment'
 
 export function LaterForm({
   workspaces,
+  currentWorkspaceId,
   action,
 }: {
+  currentWorkspaceId?: string
   workspaces: Workspace[]
   action: ReturnType<typeof useAction>
 }) {
   const [tab, setTab] = useState<chrome.tabs.Tab>()
-  const [workspace, setWorkspace] = useState('')
+  const [selection, setSelection] = useState<string>()
+  const workspace = selection ?? currentWorkspaceId ?? ''
+  const [openOnce, setOpenOnce] = useState(false)
   const [loadError, setLoadError] = useState('')
   useEffect(() => {
     void chrome.tabs
@@ -28,7 +32,7 @@ export function LaterForm({
         event.preventDefault()
         if (tab)
           void action.act(async () => {
-            await saveLater(tab, workspace)
+            await saveLater(tab, workspace, openOnce)
             return 'Saved to Read later.'
           })
       }}
@@ -38,7 +42,27 @@ export function LaterForm({
         <strong>{tab?.title || 'Current page'}</strong>
         <span className="url">{tab?.pendingUrl ?? tab?.url}</span>
       </div>
-      <Assignment workspaces={workspaces} selected={workspace} change={setWorkspace} />
+      <Assignment
+        workspaces={workspaces}
+        selected={workspace}
+        change={(id) => {
+          setSelection(id)
+          setOpenOnce(false)
+        }}
+      />
+      {workspace && (
+        <>
+          <small>Moves this page from the workspace’s working tabs to Read later.</small>
+          <label className="inline">
+            <input
+              type="checkbox"
+              checked={openOnce}
+              onChange={(event) => setOpenOnce(event.target.checked)}
+            />
+            Open on next resume
+          </label>
+        </>
+      )}
       <button className="primary" disabled={!tab || action.busy}>
         Save link
       </button>

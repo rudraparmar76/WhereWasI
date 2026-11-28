@@ -1,5 +1,10 @@
 import type { Workspace, Later } from '../../domain/types'
-import { assignReadingLink, setReadStatus, deleteReadingLink } from '../../services/reading'
+import {
+  assignReadingLink,
+  setOpenOnNextResume,
+  setReadStatus,
+  deleteReadingLink,
+} from '../../services/reading'
 import { date } from '../../shared/format'
 import { useAction } from '../../shared/useAction'
 import { Assignment } from './Assignment'
@@ -34,6 +39,22 @@ export function LaterRow({
           })
         }
       />
+      {item.workspaceId && (
+        <label className="inline">
+          <input
+            type="checkbox"
+            checked={Boolean(item.nextResumeRequest)}
+            disabled={action.busy}
+            onChange={(event) => {
+              const checked = event.target.checked
+              void action.act(async () => {
+                await setOpenOnNextResume(item.id, checked)
+              })
+            }}
+          />
+          Open on next resume
+        </label>
+      )}
       <div className="actions">
         <button
           disabled={action.busy}

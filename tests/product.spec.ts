@@ -106,7 +106,7 @@ test('Freeze, resume, manage, recover, and use the side panel', async ({}, info)
       await dash.getByRole('button', { name: 'Export JSON' }).click()
       const content = await fs.readFile((await (await download).path())!, 'utf8')
       expect(content).not.toMatch(/private-form-fixture|private-token-fixture/)
-      expect(JSON.parse(content).tabs).toHaveLength(2)
+      expect(JSON.parse(content).tabs.map((tab: {url: string}) => tab.url)).toEqual([b])
       expect(JSON.parse(content).readLater).toHaveLength(1)
     })
     await test.step('Phase 2 — opt-in closure and restart recovery', async () => {

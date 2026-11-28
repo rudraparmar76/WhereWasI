@@ -11,6 +11,8 @@ export async function deleteWorkspace(workspaceId: string) {
       .equals(workspaceId)
       .modify((item) => {
         delete item.workspaceId
+        delete item.readingOnly
+        delete item.nextResumeRequest
       })
   })
   await chrome.storage.session.remove('autosave:' + workspaceId)
@@ -50,13 +52,22 @@ export async function removeSavedTab(workspaceId: string, tabId: string) {
 }
 
 export async function appendSavedTab(workspaceId: string, input: string) {
-  await db.transaction('rw', db.tabs, db.workspaces, db.settings, async () => {
+  await db.transaction('rw', db.tabs, db.workspaces, db.settings, db.later, async () => {
     const url = allowedUrl(input, await preferences())
     if (!url) throw new Error('Enter an allowed HTTP or HTTPS URL.')
     if (!(await getWorkspace(workspaceId))) throw new Error('This workspace was deleted.')
     const tabs = await db.tabs.where('workspaceId').equals(workspaceId).sortBy('position')
     if (tabs.some((tab) => tab.url === url.href))
       throw new Error('This URL is already saved in the workspace.')
+    // Explicitly adding a working tab makes a previous Read later move reversible.
+    await db.later
+      .where('workspaceId')
+      .equals(workspaceId)
+      .and((item) => item.url === url.href)
+      .modify((item) => {
+        delete item.readingOnly
+        delete item.nextResumeRequest
+      })
     const now = Date.now()
     await db.tabs.add({
       id: crypto.randomUUID(),

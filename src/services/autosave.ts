@@ -68,14 +68,18 @@ async function synchronize(windowId: number, rememberRemoval = true) {
   if (!snapshot || closing.has(windowId)) return
   const { urls, excluded } = snapshot
   let removed: SavedTab | undefined
-  await db.transaction('rw', db.tabs, db.workspaces, async () => {
+  await db.transaction('rw', db.tabs, db.workspaces, db.later, async () => {
     const workspace = await db.workspaces.get(session.workspaceId)
     if (workspace?.status !== 'active' || closing.has(windowId)) return
     const previous = await db.tabs
       .where('workspaceId')
       .equals(session.workspaceId)
       .sortBy('position')
+    const reading = await db.later.where('workspaceId').equals(session.workspaceId).toArray()
     if (closing.has(windowId)) return
+    for (const item of reading) {
+      if (item.readingOnly) urls.delete(item.url)
+    }
     const byUrl = new Map(previous.map((tab) => [tab.url, tab]))
     const now = Date.now()
     const next = [...urls].map(([url, title], position) => ({
