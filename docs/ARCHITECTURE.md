@@ -2,14 +2,80 @@
 
 WhereWasI 0.7.0 ships as one Manifest V3 extension. Each service is an ordinary local TypeScript module with a defined responsibility. Chrome runs the popup, dashboard, side panel, reminder, and service worker in separate execution contexts. They share the extension's origin and the same IndexedDB database. All five contexts are released together.
 
-## Follow one click
+## System architecture
 
-When the user clicks **Resume**, a page calls `reopen` to resolve the chosen destination. `requestResume` sends a typed Chrome message. The worker checks the sender and payload and queues commands alongside auto-save events. Resume also acquires a lock for that workspace. The resume service reads saved URLs and exclusions, asks `restoreTabs` to reopen them, records the new status and window association, and calls `showReminder` if a next action exists. It opens queued reading URLs in the background and clears each successful request by its unique ID. Blocked or failed requests stay pending. It sends counts back to the page. The library subscription observes the database change separately.
+```mermaid
+flowchart TD
+  subgraph UI["Extension UI Contexts (React + TypeScript)"]
+    Popup["Popup (popup.html)"]
+    Dashboard["Dashboard (dashboard.html)"]
+    Panel["Side Panel (panel.html)"]
+    Reminder["Reminder Tab (reminder.html)"]
+  end
 
-```text
-entries → pages → feature components → local services → IndexedDB
-                                    ↘ messaging client → Chrome worker → local services
-domain rules ← services → Chrome tab and window operations
+  subgraph Core["Shared Local Modules"]
+    Services["Local Services (src/services/)"]
+    Domain["Pure Domain Rules (src/domain/)"]
+    Messaging["Typed Messaging Client (src/messaging/)"]
+    AI["On-Device Suggest Context (LanguageModel + Local Fallback)"]
+  end
+
+  Worker["MV3 Service Worker (src/background/worker.ts)"]
+  Chrome["Chrome APIs (tabs, windows, tabGroups, sidePanel, alarms, storage.session)"]
+  DB[("IndexedDB (Dexie: wherewasi)")]
+
+  UI --> Services
+  UI --> Messaging
+  UI --> AI
+  Services --> Domain
+  Services --> DB
+  Messaging --> Worker
+  Worker --> Services
+  Worker --> Chrome
+  Services --> Chrome
+```
+
+## Freeze & resume sequence
+
+```mermaid
+sequenceDiagram
+  actor User
+  participant UI as Popup / Dashboard
+  participant Worker as MV3 Service Worker
+  participant DB as IndexedDB (wherewasi)
+  participant Chrome as Chrome Tabs & Windows
+
+  User->>UI: Click "Freeze workspace"
+  UI->>Worker: requestFreeze(windowId, fields, close)
+  Worker->>Chrome: Query eligible tabs (skip incognito/excluded/credentials)
+  Worker->>DB: Atomically insert Workspace + SavedTabs
+  Worker-->>UI: Return receipt + closure candidates
+  opt User confirms closing tabs
+    UI->>Worker: requestTabClosure(workspaceId, candidates)
+    Worker->>Chrome: Close verified candidate tabs
+  end
+
+  User->>UI: Click "Resume"
+  UI->>Worker: requestResume(workspaceId, destination)
+  Worker->>DB: Load Workspace, SavedTabs, ReadLater & Exclusions
+  Worker->>Chrome: Reopen missing tabs in order + cyan Read later group
+  opt Next action is set
+    Worker->>Chrome: Open Reminder tab with Next Action
+  end
+  Worker->>DB: Update status & lastResumedAt
+  Worker-->>UI: Return Opened / Reused / Skipped / Failed counts
+```
+
+## Workspace lifecycle
+
+```mermaid
+stateDiagram-v2
+  [*] --> Frozen: Freeze window / Convert draft
+  Frozen --> Active: Resume in New window (auto-save)
+  Active --> Frozen: Close window / Pause auto-save / Browser restart
+  Frozen --> Archived: Archive
+  Active --> Archived: Finish workspace
+  Archived --> Frozen: Unarchive
 ```
 
 The UI calls services directly for durable library edits. The worker runs freeze, confirmed closure, and resume so those operations can continue when the popup loses focus. Service modules can share a database transaction where two records must change together. For example, deleting a workspace also deletes its saved tabs and unassigns its reading links.

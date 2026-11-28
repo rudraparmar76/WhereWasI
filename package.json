@@ -2,8 +2,14 @@
   "name": "wherewasi",
   "version": "0.7.0",
   "description": "Freeze browser tasks and resume with context.",
+  "license": "MIT",
+  "homepage": "https://github.com/rudraparmar76/WhereWasI#readme",
+  "bugs": {
+    "url": "https://github.com/rudraparmar76/WhereWasI/issues"
+  },
   "scripts": {
     "test": "playwright test",
+    "test:unit": "playwright test tests/domain.spec.ts",
     "build": "tsc && vite build"
   },
   "repository": {

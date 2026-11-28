@@ -70,7 +70,7 @@ On November 27, 2026, the production build passed TypeScript checking and all fi
 | Keyboard and browser surfaces | The real Chrome action opened its popup and launched the native side panel. A test installation with no shortcut assignment showed the Set shortcut control. Physical key delivery and conflicts with global OS hotkeys require a desktop check. |
 | Regression suite | Search, edits, exclusions, archiving, Read later, export, deletion, session recovery and duplicate suppression passed. All 20 distinct fixture URLs reopened in order. Median automated freeze time was 2.093 seconds over five saves. |
 
-The participant pilot has a protocol in PILOT.md. Retention and the usefulness of the reminder require observations across multiple days. Existing workspace names can be corrected through Edit. New naming suggestions apply when freezing a task.
+Human pilot retention and perceived reorientation-time targets require multi-day observation with real users; existing workspace names can be corrected through Edit, and new naming suggestions apply when freezing a task.
 
 ## Reproduce
 
