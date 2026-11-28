@@ -1,5 +1,6 @@
 import { expect, test } from '@playwright/test'
 import { filterLibrary } from '../src/domain/search'
+import { extractHost, suggestContextLocally } from '../src/domain/suggest'
 import { suggestWorkspaceName } from '../src/domain/title'
 import { allowedUrl } from '../src/domain/urlPolicy'
 import type { Workspace, SavedTab } from '../src/domain/types'
@@ -42,4 +43,27 @@ test('worker messages require the fields for their operation', () => {
     isRequest({ kind: 'closeSaved', windowId: 1, workspaceId: 'w', candidates: [{ id: 2 }] }),
   ).toBe(false)
   expect(isRequest(null)).toBe(false)
+})
+
+test('local context suggestions summarize safe tab metadata without network calls', () => {
+  expect(extractHost('https://www.github.com/org/repo?token=secret')).toBe('github.com')
+  expect(extractHost('not-a-url')).toBe('')
+  expect(suggestContextLocally([])).toEqual({
+    name: '',
+    description: '',
+    nextAction: '',
+    source: 'local',
+  })
+  expect(
+    suggestContextLocally([
+      { title: 'Stripe Webhooks Guide', url: 'https://docs.stripe.com/webhooks?key=123' },
+      { title: 'API Keys', url: 'https://docs.stripe.com/keys' },
+      { title: 'Repo PR', url: 'https://www.github.com/acme/pay/pull/4' },
+    ]),
+  ).toEqual({
+    name: 'Stripe Webhooks Guide',
+    description: '3 tabs across docs.stripe.com, github.com',
+    nextAction: 'Continue with Stripe Webhooks Guide',
+    source: 'local',
+  })
 })

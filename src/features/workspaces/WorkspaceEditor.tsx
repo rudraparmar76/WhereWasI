@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import type { Workspace, SavedTab } from '../../domain/types'
+import { suggestContext } from '../../services/suggestContext'
 import { updateWorkspace, removeSavedTab, appendSavedTab } from '../../services/workspaces'
 import { useAction } from '../../shared/useAction'
 
@@ -16,6 +17,8 @@ export function WorkspaceEditor({
   const [note, setNote] = useState(workspace.description)
   const [next, setNext] = useState(workspace.nextAction)
   const [url, setUrl] = useState('')
+  const [suggesting, setSuggesting] = useState(false)
+  const [suggestNote, setSuggestNote] = useState('')
   return (
     <div className="editor stack">
       <form
@@ -40,7 +43,33 @@ export function WorkspaceEditor({
           Next action
           <input value={next} onChange={(e) => setNext(e.target.value)} />
         </label>
-        <button disabled={action.busy}>Save changes</button>
+        <div className="actions">
+          <button disabled={action.busy}>Save changes</button>
+          {tabs.length > 0 && (
+            <button
+              type="button"
+              disabled={suggesting || action.busy}
+              onClick={() => {
+                setSuggesting(true)
+                void suggestContext(tabs.map((tab) => ({ title: tab.title, url: tab.url })))
+                  .then((suggestion) => {
+                    if (!name.trim() && suggestion.name) setName(suggestion.name)
+                    if (!note.trim() && suggestion.description) setNote(suggestion.description)
+                    if (!next.trim() && suggestion.nextAction) setNext(suggestion.nextAction)
+                    setSuggestNote(
+                      suggestion.source === 'chrome-ai'
+                        ? 'Suggested with Chrome on-device AI.'
+                        : 'Suggested locally from tab titles.',
+                    )
+                  })
+                  .finally(() => setSuggesting(false))
+              }}
+            >
+              {suggesting ? 'Suggesting…' : 'Suggest context'}
+            </button>
+          )}
+        </div>
+        {suggestNote && <small>{suggestNote}</small>}
       </form>
       {workspace.status !== 'active' && (
         <>

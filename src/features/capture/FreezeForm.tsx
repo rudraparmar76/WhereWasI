@@ -2,6 +2,7 @@ import { suggestWorkspaceName } from '../../domain/title'
 import { useEffect, useState, type FormEvent } from 'react'
 import type { Workspace } from '../../domain/types'
 import { capture } from '../../services/capture'
+import { suggestContext } from '../../services/suggestContext'
 import { errorText } from '../../shared/format'
 import { requestFreeze, requestTabClosure } from '../../messaging/client'
 import { useAction } from '../../shared/useAction'
@@ -22,6 +23,8 @@ export function FreezeForm({
   const [receipt, setReceipt] = useState<Awaited<ReturnType<typeof requestFreeze>>>()
   const [close, setClose] = useState(false)
   const [loadError, setLoadError] = useState('')
+  const [suggesting, setSuggesting] = useState(false)
+  const [suggestNote, setSuggestNote] = useState('')
   useEffect(() => {
     void (async () => {
       const window = await chrome.windows.getCurrent()
@@ -132,6 +135,37 @@ export function FreezeForm({
             Use current page title
           </button>
         )}
+      {snapshot && snapshot.eligible.length > 0 && (
+        <div className="actions">
+          <button
+            type="button"
+            disabled={suggesting || action.busy}
+            onClick={() => {
+              setSuggesting(true)
+              void suggestContext(
+                snapshot.eligible.map((tab) => ({
+                  title: tab.title || '',
+                  url: tab.pendingUrl || tab.url || '',
+                })),
+              )
+                .then((suggestion) => {
+                  if (!customName && suggestion.name) setName(suggestion.name)
+                  if (!note.trim() && suggestion.description) setNote(suggestion.description)
+                  if (!next.trim() && suggestion.nextAction) setNext(suggestion.nextAction)
+                  setSuggestNote(
+                    suggestion.source === 'chrome-ai'
+                      ? 'Suggested with Chrome on-device AI.'
+                      : 'Suggested locally from tab titles.',
+                  )
+                })
+                .finally(() => setSuggesting(false))
+            }}
+          >
+            {suggesting ? 'Suggesting…' : 'Suggest context'}
+          </button>
+          {suggestNote && <small>{suggestNote}</small>}
+        </div>
+      )}
       <label>
         Where you left off
         <input

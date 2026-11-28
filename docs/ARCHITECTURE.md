@@ -90,6 +90,7 @@ The UI calls services directly for durable library edits. The worker runs freeze
 | `done` inside `FreezeForm` | Clear the confirmation receipt and notify the parent after the user chooses to close or keep tabs. |
 | `Destination` | Render the current-window/new-window selector. |
 | `reopen` | Translate the selected destination into a worker request and format the returned counts for the user. |
+| `suggestContext` (`services/suggestContext.ts`) | Generate optional on-device task name, description, and next-action suggestions from sanitized tab titles and hostnames using Chrome's built-in `LanguageModel` when available, falling back to `suggestContextLocally` in `domain/suggest.ts`. |
 | `WorkspaceCard` | Show one task in a uniform-height collapsible grid card (clamping long titles, notes, and next actions with an icon toggle while keeping operations buttons, next action, `View tabs`, and `Read later` visible), and coordinate resume, editing, archiving and delete confirmation. |
 | `WorkspaceEditor` | Manage editable form values and invoke workspace update, tab append and tab removal services. |
 | `Context` | Render the saved note and next action when present. Shared by cards and the panel. |
