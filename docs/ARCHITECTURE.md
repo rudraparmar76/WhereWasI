@@ -1,6 +1,6 @@
 # WhereWasI architecture and function guide
 
-WhereWasI 0.6.0 ships as one Manifest V3 extension. Each service is an ordinary local TypeScript module with a defined responsibility. Chrome runs the popup, dashboard, side panel, reminder, and service worker in separate execution contexts. They share the extension's origin and the same IndexedDB database. All five contexts are released together.
+WhereWasI 0.7.0 ships as one Manifest V3 extension. Each service is an ordinary local TypeScript module with a defined responsibility. Chrome runs the popup, dashboard, side panel, reminder, and service worker in separate execution contexts. They share the extension's origin and the same IndexedDB database. All five contexts are released together.
 
 ## Follow one click
 
@@ -90,7 +90,7 @@ The UI calls services directly for durable library edits. The worker runs freeze
 | `done` inside `FreezeForm` | Clear the confirmation receipt and notify the parent after the user chooses to close or keep tabs. |
 | `Destination` | Render the current-window/new-window selector. |
 | `reopen` | Translate the selected destination into a worker request and format the returned counts for the user. |
-| `WorkspaceCard` | Show one task, its captured tabs and linked reading items, and coordinate resume, editing, archiving and delete confirmation. |
+| `WorkspaceCard` | Show one task in a uniform-height collapsible grid card (clamping long titles, notes, and next actions with an icon toggle while keeping operations buttons, next action, `View tabs`, and `Read later` visible), and coordinate resume, editing, archiving and delete confirmation. |
 | `WorkspaceEditor` | Manage editable form values and invoke workspace update, tab append and tab removal services. |
 | `Context` | Render the saved note and next action when present. Shared by cards and the panel. |
 | `LaterForm` | Read the active page for the form and submit it with the selected workspace to the reading service. |
@@ -144,4 +144,4 @@ Schema version 2 changes legacy Active status to Frozen. This prevents old resum
 
 The database retains its name (`wherewasi`), table names, indexes and record formats. Existing workspace IDs also continue to identify their tabs and reading links. The browser-facing popup, panel, reminder, dashboard and worker paths are stable. Keeping the same installation directory and Chrome profile preserves the extension origin during an unpacked upgrade.
 
-Run `npm ci`, `npm run build`, `npx playwright install chromium`, then `npm test`. To include the upgrade test, set `WHEREWASI_PREVIOUS_BUILD` to a separate unpacked copy of 0.5.1 before running the suite. The test copies it into a disposable directory, creates real records, updates that installation to the new bundle, compares the full export, and resumes the original task.
+Run `npm ci`, `npm run build`, `npx playwright install chromium`, then `npm test`. To include the upgrade test, set `WHEREWASI_PREVIOUS_BUILD` to a separate unpacked copy of 0.6.0 before running the suite. The test copies it into a disposable directory, creates real records, updates that installation to the new bundle, compares the full export, and resumes the original task.

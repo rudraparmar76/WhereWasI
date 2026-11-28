@@ -1,3 +1,9 @@
+# WhereWasI 0.7.0 dashboard card grid validation
+
+On November 28, 2026, the dashboard workspace card grid (`.cards` / `WorkspaceCard`) was updated so cards in each grid row share equal height (`align-items: stretch`) and each card is collapsible via a compact chevron icon toggle. In the collapsed state, long workspace titles, context notes, and next-action text clamp to two lines with an ellipsis while keeping the operations buttons, next action, `View tabs`, and `Read later` controls visible.
+
+Strict TypeScript checks, the Vite production build (`npm run build`), and the 2 browser-independent domain tests (`tests/domain.spec.ts`) passed on Windows. Full Playwright browser tests require `npx playwright install chromium` in the local environment before running `npm test`.
+
 # WhereWasI 0.6.0 restored reading validation
 
 On November 28, 2026, strict TypeScript checks, the production build and all 16 Playwright tests passed on Windows in 1.6 minutes. Chrome for Testing verified the native cyan Read later group, background focus, reuse of a user-grouped tab, and preservation of a user-created group with the same name. Completion from the popup removed the reading entry and released its tab from the group. The article stayed open and an unrelated tab change did not add it to the saved working list. A subsequent resume and dashboard reload confirmed the removal. Dashboard completion of a workspace entry kept an independently saved copy of the same URL. The in-place upgrade from 0.5.1 preserved the extension ID and full exported data.
