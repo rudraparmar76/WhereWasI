@@ -81,7 +81,3 @@ export async function setOpenOnNextResume(itemId: string, checked: boolean) {
 export function setReadStatus(itemId: string, status: Later['status']) {
   return db.later.update(itemId, { status })
 }
-
-export function deleteReadingLink(itemId: string) {
-  return db.later.delete(itemId)
-}

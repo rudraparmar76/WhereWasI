@@ -73,10 +73,14 @@ test('move duplicate tabs to workspace reading, then reopen once without capturi
     await expect.poll(() => ctx.pages().some((p) => p.url() === popupUrl)).toBe(true)
     const form = ctx.pages().find((p) => p.url() === popupUrl)!
     // Chrome may report an empty URL while the newly created tab is opening.
-    await expect.poll(() => form.evaluate(async () => {
-      const [tab] = await chrome.tabs.query({ currentWindow: true, active: true })
-      return tab?.status === 'complete' ? tab.url : undefined
-    })).toBe(guide)
+    await expect
+      .poll(() =>
+        form.evaluate(async () => {
+          const [tab] = await chrome.tabs.query({ currentWindow: true, active: true })
+          return tab?.status === 'complete' ? tab.url : undefined
+        }),
+      )
+      .toBe(guide)
     await form
       .getByRole('button', { name: 'Save this link for later' })
       .evaluate((button: HTMLButtonElement) => button.click())
@@ -119,6 +123,15 @@ test('move duplicate tabs to workspace reading, then reopen once without capturi
     await expect(toggle).toBeChecked()
     const oneTime = await resume()
     await expect
+      .poll(() =>
+        worker.evaluate(
+          async (id) =>
+            (await chrome.tabGroups.query({ windowId: id })).map((g) => [g.title, g.color]),
+          oneTime,
+        ),
+      )
+      .toEqual([['Read later', 'cyan']])
+    await expect
       .poll(() => tabs(oneTime))
       .toEqual([
         { url: docs, active: true },
@@ -134,7 +147,13 @@ test('move duplicate tabs to workspace reading, then reopen once without capturi
       .toEqual([docs, site + 'sheet'])
     await close(again)
 
-    // A manual resume reuses the original guide in the destination window.
+    // A reused reading tab keeps a group the user created, even when it has the same name.
+    const userGroup = await dash.evaluate(async (guide) => {
+      const tab = (await chrome.tabs.query({ currentWindow: true })).find((t) => t.url === guide)!
+      const id = await chrome.tabs.group({ tabIds: tab.id! })
+      await chrome.tabGroups.update(id, { title: 'Read later', color: 'yellow' })
+      return id
+    }, guide)
     await dash.getByLabel('Resume destination').selectOption('current')
     await toggle.click()
     await expect(toggle).toBeChecked()
@@ -143,6 +162,15 @@ test('move duplicate tabs to workspace reading, then reopen once without capturi
     await expect(toggle).not.toBeChecked()
     const original = await dash.evaluate(async () => (await chrome.windows.getCurrent()).id!)
     expect((await tabs(original)).filter((t) => t.url === guide)).toHaveLength(1)
+
+    const preserved = await dash.evaluate(
+      async ({ id, guide }) => ({
+        color: (await chrome.tabGroups.get(id)).color,
+        urls: (await chrome.tabs.query({ groupId: id })).map((tab) => tab.url).includes(guide),
+      }),
+      { id: userGroup, guide },
+    )
+    expect(preserved).toEqual({ color: 'yellow', urls: true })
 
     // A page that becomes excluded cannot consume the one-time request.
     await toggle.click()
@@ -156,6 +184,14 @@ test('move duplicate tabs to workspace reading, then reopen once without capturi
     await expect(dash.getByRole('alert')).toContainText('no eligible URLs')
     await card.getByText('Read later · 1').click()
     await expect(toggle).toBeChecked()
+    await card.getByRole('button', { name: 'Mark done' }).click()
+    await expect(dash.getByRole('status')).toHaveText('Removed from Read later.')
+    expect((await dash.evaluate((id) => chrome.tabGroups.get(id), userGroup)).title).toBe(
+      'Read later',
+    )
+    await dash.getByRole('button', { name: 'Read later', exact: true }).click()
+    await expect(dash.locator('.later-row')).toHaveCount(1)
+    await expect(dash.getByLabel('Workspace', { exact: true })).toHaveValue('')
   } finally {
     await ctx.close()
   }

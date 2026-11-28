@@ -1,6 +1,6 @@
 # WhereWasI architecture and function guide
 
-WhereWasI 0.5.1 ships as one Manifest V3 extension. Each service is an ordinary local TypeScript module with a defined responsibility. Chrome runs the popup, dashboard, side panel, reminder, and service worker in separate execution contexts. They share the extension's origin and the same IndexedDB database. All five contexts are released together.
+WhereWasI 0.6.0 ships as one Manifest V3 extension. Each service is an ordinary local TypeScript module with a defined responsibility. Chrome runs the popup, dashboard, side panel, reminder, and service worker in separate execution contexts. They share the extension's origin and the same IndexedDB database. All five contexts are released together.
 
 ## Follow one click
 
@@ -51,7 +51,7 @@ The UI calls services directly for durable library edits. The worker runs freeze
 | reading | `assignReadingLink` | Move or unassign a reading entry and clear the previous one-time request. |
 | reading | `setOpenOnNextResume` | Queue or cancel a one-time background open for a workspace reading entry. |
 | reading | `setReadStatus` | Write the read or unread state chosen by the user. |
-| reading | `deleteReadingLink` | Delete one reading item by ID. |
+| autosave | `finishReading` | Delete one reading item by ID. |
 | settings | `preferences` | Read the saved domain exclusions, using an empty list on first use. |
 | settings | `addExclusion` | Normalize and validate a hostname, then merge it into the stored list in a transaction. |
 | settings | `removeExclusion` | Remove one hostname from the latest stored exclusion list. |
@@ -132,6 +132,8 @@ Drafts have a separate IndexedDB store keyed by a draft ID. Chrome session stora
 
 Conversion rechecks exclusions and writes the workspace, saved tabs and draft deletion atomically. Whole-window closure discards only the binding. A draft can be recovered after a browser restart from the local database.
 
+The browser groups newly restored reading tabs under **Read later**. Session storage records group IDs by window and workspace. Completion deletes the reading entry and excludes its open copies from auto-save for the rest of their time in that workspace window.
+
 ## Data compatibility and verification
 
 New workspace reading entries use an optional `readingOnly` flag. Auto-save reads these entries in the same transaction that reconciles working tabs. A one-time open stores a request ID on the reading entry. Existing entries without these fields keep their previous resume behavior.
@@ -142,4 +144,4 @@ Schema version 2 changes legacy Active status to Frozen. This prevents old resum
 
 The database retains its name (`wherewasi`), table names, indexes and record formats. Existing workspace IDs also continue to identify their tabs and reading links. The browser-facing popup, panel, reminder, dashboard and worker paths are stable. Keeping the same installation directory and Chrome profile preserves the extension origin during an unpacked upgrade.
 
-Run `npm ci`, `npm run build`, `npx playwright install chromium`, then `npm test`. To include the upgrade test, set `WHEREWASI_PREVIOUS_BUILD` to a separate unpacked copy of 0.5.0 before running the suite. The test copies it into a disposable directory, creates real records, updates that installation to the new bundle, compares the full export, and resumes the original task.
+Run `npm ci`, `npm run build`, `npx playwright install chromium`, then `npm test`. To include the upgrade test, set `WHEREWASI_PREVIOUS_BUILD` to a separate unpacked copy of 0.5.1 before running the suite. The test copies it into a disposable directory, creates real records, updates that installation to the new bundle, compares the full export, and resumes the original task.

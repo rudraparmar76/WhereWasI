@@ -12,7 +12,7 @@ async function exportSnapshot(dashboard: Page) {
 }
 
 test('upgrade an existing unpacked extension in place and resume its saved task', async ({}, info) => {
-  test.skip(!previousBuild, 'Set WHEREWASI_PREVIOUS_BUILD to the unpacked 0.5.0 release.')
+  test.skip(!previousBuild, 'Set WHEREWASI_PREVIOUS_BUILD to the unpacked 0.5.1 release.')
   test.setTimeout(90000)
   const installed = info.outputPath('installed')
   const profile = info.outputPath('profile')
@@ -26,7 +26,7 @@ test('upgrade an existing unpacked extension in place and resume its saved task'
   try {
     const worker = context.serviceWorkers()[0] ?? (await context.waitForEvent('serviceworker'))
     const origin = 'chrome-extension://' + new URL(worker.url()).host
-    expect(await worker.evaluate(() => chrome.runtime.getManifest().version)).toBe('0.5.0')
+    expect(await worker.evaluate(() => chrome.runtime.getManifest().version)).toBe('0.5.1')
     const url = 'https://upgrade.example.test/task'
     await context.route(url, (route) =>
       route.fulfill({ contentType: 'text/html', body: '<title>Project notes</title>' }),
@@ -73,7 +73,7 @@ test('upgrade an existing unpacked extension in place and resume its saved task'
     context = await launch()
     const upgraded = context.serviceWorkers()[0] ?? (await context.waitForEvent('serviceworker'))
     expect(new URL(upgraded.url()).host).toBe(new URL(origin).host)
-    expect(await upgraded.evaluate(() => chrome.runtime.getManifest().version)).toBe('0.5.1')
+    expect(await upgraded.evaluate(() => chrome.runtime.getManifest().version)).toBe('0.6.0')
     dashboard = await context.newPage()
     await dashboard.goto(origin + '/dashboard.html')
     expect(await exportSnapshot(dashboard)).toEqual(before)

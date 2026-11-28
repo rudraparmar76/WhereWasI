@@ -66,3 +66,6 @@ label select {
 .tab-list a {
   min-width: 0;
 }
+
+.reading-cue { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex: 1 0 100%; padding: 8px 12px; background: #e6f1ef; border-inline-start: 3px solid #318079; }
+.reading-cue button { flex: none; }

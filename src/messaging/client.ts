@@ -24,3 +24,8 @@ export function requestTabClosure(
 
 export const pauseAutosave = (workspaceId: string) => command({ kind: 'pause', workspaceId })
 export const undoTabRemoval = (workspaceId: string) => command({ kind: 'undo', workspaceId })
+
+export async function markReadingDone(item: { id: string; workspaceId?: string }) {
+  await command({ kind: 'finishReading', itemId: item.id, workspaceId: item.workspaceId })
+  return 'Removed from Read later.'
+}

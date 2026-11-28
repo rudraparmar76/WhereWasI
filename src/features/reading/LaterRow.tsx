@@ -1,10 +1,6 @@
+import { markReadingDone } from '../../messaging/client'
 import type { Workspace, Later } from '../../domain/types'
-import {
-  assignReadingLink,
-  setOpenOnNextResume,
-  setReadStatus,
-  deleteReadingLink,
-} from '../../services/reading'
+import { assignReadingLink, setOpenOnNextResume, setReadStatus } from '../../services/reading'
 import { date } from '../../shared/format'
 import { useAction } from '../../shared/useAction'
 import { Assignment } from './Assignment'
@@ -67,16 +63,11 @@ export function LaterRow({
           {item.status === 'read' ? 'Mark unread' : 'Mark read'}
         </button>
         <button
-          className="danger"
+          title="Remove this link from Read later"
           disabled={action.busy}
-          onClick={() =>
-            void action.act(async () => {
-              await deleteReadingLink(item.id)
-              return 'Link deleted.'
-            })
-          }
+          onClick={() => void action.act(() => markReadingDone(item))}
         >
-          Delete link
+          Mark done
         </button>
       </div>
     </article>

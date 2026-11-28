@@ -1,3 +1,4 @@
+import { markReadingDone } from '../messaging/client'
 import { useEffect, useState } from 'react'
 import { openDashboard } from '../browser/navigation'
 import { useLibrary } from '../shared/useLibrary'
@@ -14,6 +15,7 @@ export function Popup() {
   const [view, setView] = useState<'home' | 'later' | 'freeze'>('home')
   const [currentId, setCurrentId] = useState<number>()
   const [contextId, setContextId] = useState('')
+  const [currentUrl, setCurrentUrl] = useState('')
   const [tracked, setTracked] = useState(false)
 
   useEffect(() => {
@@ -33,7 +35,9 @@ export function Popup() {
           | undefined
         isTracked = session?.windowId === window.id
       }
+      const [tab] = await chrome.tabs.query({ windowId: window.id, active: true })
       if (!mounted || request !== revision) return
+      setCurrentUrl(tab?.pendingUrl || tab?.url || '')
       setCurrentId(window.id)
       setContextId(typeof workspaceId === 'string' ? workspaceId : '')
       setTracked(isTracked)
@@ -49,6 +53,9 @@ export function Popup() {
   const workspace = library.workspaces.find((w) => w.id === contextId && w.status !== 'archived')
   const active = tracked && workspace?.status === 'active'
   const showWorkspace = view === 'home' && workspace
+  const readingItem =
+    showWorkspace &&
+    library.later.find((item) => item.workspaceId === workspace.id && item.url === currentUrl)
   const later = view === 'later'
 
   return (
@@ -74,6 +81,18 @@ export function Popup() {
             <div className="next">
               <strong>Next action</strong>
               <span title={workspace.nextAction}>{workspace.nextAction}</span>
+            </div>
+          )}
+          {readingItem && (
+            <div className="reading-cue">
+              <strong>In Read later</strong>
+              <button
+                title="Remove this link from Read later"
+                disabled={action.busy}
+                onClick={() => void action.act(() => markReadingDone(readingItem))}
+              >
+                Mark done
+              </button>
             </div>
           )}
           {active && <TrackingControls workspace={workspace} action={action} compact />}

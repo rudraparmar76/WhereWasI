@@ -4,7 +4,7 @@ export async function restoreTabs(
   reading = new Set<string>(),
 ) {
   const unique = new Set([...working, ...reading])
-  const restored = new Set<string>()
+  const restored = new Map<string, number | undefined>()
   let failedWorking = 0
   let opened = 0
   let reused = 0
@@ -20,7 +20,7 @@ export async function restoreTabs(
     await chrome.storage.session.set({ ['internal-window:' + destination]: true })
     if (first) {
       unique.delete(first)
-      restored.add(first)
+      restored.set(first, firstTabId)
       opened++
     }
   } else {
@@ -34,13 +34,13 @@ export async function restoreTabs(
     const match = open.get(url)
     if (match) {
       reused++
-      restored.add(url)
+      restored.set(url, match.id)
       if (working.has(url)) firstTabId ??= match.id
       continue
     }
     try {
       const tab = await chrome.tabs.create({ windowId: destination, url, active: false })
-      restored.add(url)
+      restored.set(url, tab.id)
       if (working.has(url)) firstTabId ??= tab.id
       opened++
     } catch {

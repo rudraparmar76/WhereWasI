@@ -1,3 +1,4 @@
+import { groupRestoredReading } from '../browser/readingGroups'
 import { sessionForWindow, sessionForWorkspace, startTracking, stopTracking } from './autosave'
 import { db } from '../storage/database'
 import { preferences } from './settings'
@@ -22,6 +23,7 @@ export async function resume(workspaceId: string, windowId?: number) {
         reused: 0,
         failed: 0,
         skipped: 0,
+        readingCount: 0,
       }
     await stopTracking(live.windowId)
   }
@@ -79,6 +81,10 @@ export async function resume(workspaceId: string, windowId?: number) {
       }
     }
   })
+  const restoredReading = [...readingUrls].filter((url) => restored.has(url))
+  const readingTabIds = restoredReading.flatMap((url) => restored.get(url) ?? [])
+  // Grouping can fail while the tab strip is being edited. The reading entry and successful restore still stand.
+  await groupRestoredReading(workspaceId, destination, readingTabIds).catch(() => undefined)
   const autoSaving = windowId === undefined && failedWorking === 0
   await db.workspaces.update(workspaceId, { status: 'frozen', lastResumedAt: Date.now() })
   if (autoSaving) await startTracking(workspaceId, destination)
@@ -87,6 +93,7 @@ export async function resume(workspaceId: string, windowId?: number) {
     Boolean(workspace.nextAction.trim()) &&
     !(await showReminder(workspaceId, destination, firstTabId, existing))
   return {
+    readingCount: restoredReading.length,
     focused: false,
     autoSaving,
     reminderFailed,

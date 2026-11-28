@@ -1,3 +1,4 @@
+import { readingGroupsKey, ungroupFinishedReading } from '../browser/readingGroups'
 import { readWindowSnapshot } from '../browser/windowSnapshot'
 import {
   enrollDraftWindow,
@@ -16,6 +17,7 @@ import { preferences } from './settings'
 interface Session {
   workspaceId: string
   windowId: number
+  finishedReading?: string[]
   undo?: string
 }
 const sessions = new Map<number, Session>()
@@ -67,6 +69,9 @@ async function synchronize(windowId: number, rememberRemoval = true) {
   const snapshot = await readWindowSnapshot(windowId)
   if (!snapshot || closing.has(windowId)) return
   const { urls, excluded } = snapshot
+  const finished = session.finishedReading ?? []
+  const stillOpen = finished.filter((url) => urls.has(url))
+  for (const url of stillOpen) urls.delete(url)
   let removed: SavedTab | undefined
   await db.transaction('rw', db.tabs, db.workspaces, db.later, async () => {
     const workspace = await db.workspaces.get(session.workspaceId)
@@ -101,10 +106,34 @@ async function synchronize(windowId: number, rememberRemoval = true) {
     await db.tabs.bulkPut(next)
     await db.workspaces.update(session.workspaceId, { updatedAt: now })
   })
-  if (removed && rememberRemoval) {
-    session.undo = removed.url
+  if (stillOpen.length !== finished.length || (removed && rememberRemoval)) {
+    session.finishedReading = stillOpen
+    if (removed && rememberRemoval) session.undo = removed.url
     await chrome.storage.session.set({ [key(session.workspaceId)]: session })
   }
+}
+
+export async function finishReading(itemId: string, workspaceId?: string) {
+  const item = await db.later.get(itemId)
+  if (!item) return
+  if (item.workspaceId !== workspaceId)
+    throw new Error('The reading link has moved to another workspace.')
+  const session = workspaceId && sessionForWorkspace(workspaceId)
+  if (session && item.readingOnly) {
+    // Keep any open copies out of the working list until the last copy closes.
+    const open = await chrome.tabs.query({ windowId: session.windowId })
+    if (open.some((tab) => (tab.pendingUrl || tab.url) === item.url)) {
+      session.finishedReading = [...new Set([...(session.finishedReading ?? []), item.url])]
+      await chrome.storage.session.set({ [key(session.workspaceId)]: session })
+    }
+  }
+  const deleted = await db.later
+    .where('id')
+    .equals(itemId)
+    .and((current) => current.workspaceId === workspaceId)
+    .delete()
+  if (deleted && workspaceId)
+    await ungroupFinishedReading(workspaceId, item.url).catch(() => undefined)
 }
 
 export async function freezeSession(workspaceId: string) {
@@ -219,7 +248,11 @@ export function installTracking() {
       try {
         await stopTracking(id)
         await pauseDraftWindow(id)
-        await chrome.storage.session.remove(['internal-window:' + id, 'context:' + id])
+        await chrome.storage.session.remove([
+          'internal-window:' + id,
+          'context:' + id,
+          readingGroupsKey(id),
+        ])
       } finally {
         closing.delete(id)
       }

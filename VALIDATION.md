@@ -1,3 +1,7 @@
+# WhereWasI 0.6.0 restored reading validation
+
+On November 28, 2026, strict TypeScript checks, the production build and all 16 Playwright tests passed on Windows in 1.6 minutes. Chrome for Testing verified the native cyan Read later group, background focus, reuse of a user-grouped tab, and preservation of a user-created group with the same name. Completion from the popup removed the reading entry and released its tab from the group. The article stayed open and an unrelated tab change did not add it to the saved working list. A subsequent resume and dashboard reload confirmed the removal. Dashboard completion of a workspace entry kept an independently saved copy of the same URL. The in-place upgrade from 0.5.1 preserved the extension ID and full exported data.
+
 # WhereWasI 0.5.1 layout validation
 
 The previous release overflowed the toolbar popup by 184 CSS pixels with a long workspace name selected. In 0.5.1, the same data produced zero horizontal overflow at popup widths of 320 and 390 pixels, side-panel widths of 280 and 400 pixels, and dashboard widths of 360, 1024 and 1600 pixels. Expanded reading cards kept their controls, full link titles and URLs inside the card bounds. The native Chrome toolbar popup and the upgrade from 0.5.0 also passed.

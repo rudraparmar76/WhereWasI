@@ -70,6 +70,67 @@ test('a workspace with only one reading link can retry a failed background open 
     await resume.click()
     await expect(dash.getByRole('status')).toContainText('Opened 0 · Reused 0')
     await expect(dash.locator('.metadata')).toContainText('0 tabs')
+
+    await test.step('Mark the restored article done from its popup and verify the next resume', async () => {
+      await toggle.click()
+      await expect(toggle).toBeChecked()
+      await dash.getByLabel('Resume destination').selectOption('new')
+      await resume.click()
+      await expect(dash.getByRole('status')).toContainText('1 from Read later')
+      const [group] = await worker.evaluate(() =>
+        chrome.tabGroups.query({ title: 'Read later', color: 'cyan' }),
+      )
+      const windowId = group.windowId
+      const popupUrl = origin + '/popup.html?completion'
+      await worker.evaluate(
+        async ({ windowId, popupUrl, groupId }) => {
+          const [tab] = await chrome.tabs.query({ groupId })
+          await chrome.tabs.create({ windowId, url: popupUrl, active: false })
+          await chrome.tabs.update(tab.id!, { active: true })
+        },
+        { windowId, popupUrl, groupId: group.id },
+      )
+      await expect.poll(() => ctx.pages().some((p) => p.url() === popupUrl)).toBe(true)
+      const toolbar = ctx.pages().find((p) => p.url() === popupUrl)!
+      // Opened as a background document for this test; reopen after activating the article.
+      await toolbar.reload()
+      const done = toolbar.getByRole('button', { name: 'Mark done' })
+      await expect(toolbar.getByText('In Read later', { exact: true })).toBeVisible()
+      await done.evaluate((button: HTMLButtonElement) => button.click())
+      await expect(toolbar.getByRole('status')).toHaveText('Removed from Read later.')
+      await expect(dash.getByText('Read later · 1')).toHaveCount(0)
+      const remaining = await worker.evaluate(
+        async (id) =>
+          (await chrome.tabs.query({ windowId: id })).map((t) => ({
+            url: t.url,
+            group: t.groupId,
+          })),
+        windowId,
+      )
+      expect(remaining).toContainEqual({ url: guide, group: -1 })
+      const workUrl = 'https://reading.example.test/notes'
+      await worker.evaluate(
+        ({ windowId, workUrl }) => chrome.tabs.create({ windowId, url: workUrl, active: false }),
+        { windowId, workUrl },
+      )
+      await expect(dash.locator('.metadata')).toContainText('1 tab')
+      await worker.evaluate((id) => chrome.windows.remove(id), windowId)
+      await expect(dash.locator('.status')).toHaveText('frozen')
+      await resume.click()
+      await expect(dash.getByRole('status')).toContainText('Opened 1')
+      await expect(dash.getByRole('status')).not.toContainText('from Read later')
+      const restored = await worker.evaluate(async () => {
+        const entry = Object.entries(await chrome.storage.session.get(null)).find(([k]) =>
+          k.startsWith('autosave:'),
+        )!
+        const id = (entry[1] as { windowId: number }).windowId
+        return (await chrome.tabs.query({ windowId: id })).map((t) => t.pendingUrl || t.url)
+      })
+      expect(restored).not.toContain(guide)
+      await dash.reload()
+      await dash.getByRole('button', { name: 'Read later', exact: true }).click()
+      await expect(dash.locator('.later-row')).toHaveCount(0)
+    })
   } finally {
     await ctx.close()
   }

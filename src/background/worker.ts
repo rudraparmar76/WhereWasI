@@ -10,6 +10,7 @@ import {
 } from './draftWindows'
 import {
   freezeSession,
+  finishReading,
   installTracking,
   ordered,
   sessionForWindow,
@@ -26,6 +27,8 @@ chrome.runtime.onInstalled.addListener(() => {})
 
 async function dispatch(message: Request) {
   switch (message.kind) {
+    case 'finishReading':
+      return finishReading(message.itemId, message.workspaceId)
     case 'setDraftCapture':
       return setDraftCapture(message.enabled)
     case 'eraseDrafts':
