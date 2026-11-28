@@ -28,7 +28,7 @@ test('dedicated workspaces mirror unique tabs and freeze independently', async (
     for (const name of ['Test', 'Researching payment Gateways']) {
       await popup.getByLabel('Workspace name').fill(name)
       await popup.getByRole('button', { name: 'Freeze workspace', exact: true }).click()
-      await expect(popup.getByRole('button', { name: 'Resume ' + name, exact: true })).toBeVisible()
+      await expect(popup.getByRole('status')).toContainText('Saved 1 tabs')
     }
     const dash = await ctx.newPage()
     await dash.goto(origin + '/dashboard.html')

@@ -87,6 +87,9 @@ test('Missing tab access gives a recovery message and prevents freezing', async 
     await popup.goto('chrome-extension://' + new URL(worker.url()).host + '/popup.html')
     await expect(popup.getByRole('alert').filter({hasText:'Tab access is missing'})).toBeVisible()
     await expect(popup.getByRole('button',{name:'Freeze workspace'})).toBeDisabled()
+    await expect(popup.getByRole('button',{name:'Set shortcut'})).toHaveCount(0)
+    await popup.goto('chrome-extension://' + new URL(worker.url()).host + '/dashboard.html')
+    await popup.getByRole('button',{name:'Settings',exact:true}).click()
     await expect(popup.getByRole('button',{name:'Set shortcut'})).toBeVisible()
   } finally { await ctx.close() }
 })

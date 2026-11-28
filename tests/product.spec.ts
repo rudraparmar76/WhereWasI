@@ -88,6 +88,7 @@ test('Freeze, resume, manage, recover, and use the side panel', async ({}, info)
       await dash.getByRole('button', { name: 'Add exclusion' }).click()
       await pageAt('https://sub.blocked.example.test/secret')
       await popup.reload()
+      await popup.getByRole('button',{name:'Freeze a new task'}).click()
       await expect(popup.getByText(/3 eligible/)).toBeVisible()
       // Keep a normal page active while driving the extension popup document.
       const article = ctx.pages().find(p => p.url() === a)!
@@ -111,6 +112,7 @@ test('Freeze, resume, manage, recover, and use the side panel', async ({}, info)
     await test.step('Phase 2 — opt-in closure and restart recovery', async () => {
       await popup.bringToFront()
       await popup.reload()
+      await popup.getByRole('button',{name:'Freeze a new task'}).click()
       await popup.getByLabel('Workspace name').fill('Close and recover')
       await popup.getByLabel('Close captured tabs').check()
       await popup.getByRole('button', { name: 'Freeze workspace' }).click()

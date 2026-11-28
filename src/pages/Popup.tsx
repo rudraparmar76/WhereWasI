@@ -1,44 +1,42 @@
-import { DraftIndicator } from '../features/drafts/DraftIndicator'
-import { TrackingControls } from '../features/capture/TrackingControls'
 import { useEffect, useState } from 'react'
-import type { Workspace } from '../domain/types'
 import { openDashboard } from '../browser/navigation'
 import { useLibrary } from '../shared/useLibrary'
 import { useAction } from '../shared/useAction'
 import { Brand } from '../shared/Brand'
-import { Destination } from '../features/resume/Destination'
-import { reopen } from '../features/resume/reopen'
+import { DraftIndicator } from '../features/drafts/DraftIndicator'
+import { TrackingControls } from '../features/capture/TrackingControls'
 import { FreezeForm } from '../features/capture/FreezeForm'
 import { LaterForm } from '../features/reading/LaterForm'
 
 export function Popup() {
   const library = useLibrary()
   const action = useAction()
-  const [later, setLater] = useState(false)
-  const [shortcutMissing, setShortcutMissing] = useState(false)
-  useEffect(() => {
-    void chrome.commands
-      .getAll()
-      .then((commands) =>
-        setShortcutMissing(!commands.find((c) => c.name === '_execute_action')?.shortcut),
-      )
-  }, [])
+  const [view, setView] = useState<'home' | 'later' | 'freeze'>('home')
   const [currentId, setCurrentId] = useState<number>()
+  const [contextId, setContextId] = useState('')
+  const [tracked, setTracked] = useState(false)
+
   useEffect(() => {
-    void chrome.windows.getCurrent().then((w) => setCurrentId(w.id))
-  }, [])
-  const [bound, setBound] = useState('')
-  useEffect(() => {
-    if (currentId === undefined) return
     let mounted = true
+    let revision = 0
     async function refresh() {
-      const entries = await chrome.storage.session.get(null)
-      const item = Object.entries(entries).find(
-        ([key, value]) =>
-          key.startsWith('autosave:') &&
-          (value as { windowId?: number } | undefined)?.windowId === currentId,
-      )
-      if (mounted) setBound(item?.[0].slice(9) ?? '')
+      const request = ++revision
+      const window = await chrome.windows.getCurrent()
+      if (window.id === undefined) return
+      const contextKey = 'context:' + window.id
+      const workspaceId = (await chrome.storage.session.get(contextKey))[contextKey]
+      let isTracked = false
+      if (typeof workspaceId === 'string') {
+        const key = 'autosave:' + workspaceId
+        const session = (await chrome.storage.session.get(key))[key] as
+          | { windowId?: number }
+          | undefined
+        isTracked = session?.windowId === window.id
+      }
+      if (!mounted || request !== revision) return
+      setCurrentId(window.id)
+      setContextId(typeof workspaceId === 'string' ? workspaceId : '')
+      setTracked(isTracked)
     }
     void refresh()
     chrome.storage.session.onChanged.addListener(refresh)
@@ -46,13 +44,15 @@ export function Popup() {
       mounted = false
       chrome.storage.session.onChanged.removeListener(refresh)
     }
-  }, [currentId])
-  const active = library.workspaces.find((w) => w.id === bound && w.status === 'active')
-  const [saved, setSaved] = useState<Workspace>()
-  const recent = saved ?? library.workspaces.find((item) => item.status === 'frozen')
-  const [destination, setDestination] = useState('new')
+  }, [])
+
+  const workspace = library.workspaces.find((w) => w.id === contextId && w.status !== 'archived')
+  const active = tracked && workspace?.status === 'active'
+  const showWorkspace = view === 'home' && workspace
+  const later = view === 'later'
+
   return (
-    <main className="compact">
+    <main className="compact toolbar-popup">
       <header>
         <Brand />
         <button
@@ -66,52 +66,50 @@ export function Popup() {
         </button>
       </header>
       <DraftIndicator windowId={currentId} action={action} />
-      <h1>{later ? 'Save for later' : active?.name || 'Freeze a task'}</h1>
-      {later ? (
-        <LaterForm workspaces={library.workspaces} action={action} />
-      ) : active ? (
-        <TrackingControls workspace={active} action={action} />
+      {showWorkspace ? (
+        <section className="popup-context" aria-label="Workspace in this window">
+          <small>{active ? 'Current workspace' : 'Last resumed here'}</small>
+          <h1>{workspace.name}</h1>
+          {workspace.nextAction && (
+            <div className="next">
+              <strong>Next action</strong>
+              <span title={workspace.nextAction}>{workspace.nextAction}</span>
+            </div>
+          )}
+          {active && <TrackingControls workspace={workspace} action={action} compact />}
+        </section>
       ) : (
-        <FreezeForm onSaved={setSaved} action={action} />
+        <>
+          <h1>{later ? 'Save for later' : 'Freeze a task'}</h1>
+          {later ? (
+            <LaterForm workspaces={library.workspaces} action={action} />
+          ) : (
+            <FreezeForm onSaved={() => setView('home')} action={action} />
+          )}
+        </>
       )}
-      <button className="secondary full" onClick={() => setLater(!later)}>
-        {later ? 'Back to Freeze' : 'Save this link for later'}
-      </button>
-      <button
-        disabled={currentId === undefined}
-        onClick={() =>
-          void action.act(async () => {
-            await chrome.sidePanel.open({ windowId: currentId! })
-          })
-        }
-      >
-        Open side panel
-      </button>
-      {shortcutMissing && (
-        <p>
-          The toolbar shortcut is unassigned.{' '}
-          <button
-            onClick={() =>
-              void action.act(async () => {
-                await chrome.tabs.create({ url: 'chrome://extensions/shortcuts' })
-              })
-            }
-          >
-            Set shortcut
+      <div className="popup-actions">
+        {later ? (
+          <button onClick={() => setView('home')}>
+            {workspace ? 'Back to workspace' : 'Back to Freeze'}
           </button>
-        </p>
-      )}
-      {recent && !later && (
-        <div className="resume-row">
-          <Destination value={destination} set={setDestination} />
-          <button
-            disabled={action.busy}
-            onClick={() => void action.act(() => reopen(recent.id, destination))}
-          >
-            Resume {recent.name}
-          </button>
-        </div>
-      )}
+        ) : (
+          <button onClick={() => setView('later')}>Save this link for later</button>
+        )}
+        <button
+          disabled={currentId === undefined}
+          onClick={() =>
+            void action.act(async () => {
+              await chrome.sidePanel.open({ windowId: currentId! })
+            })
+          }
+        >
+          Open side panel
+        </button>
+        {showWorkspace && !active && (
+          <button onClick={() => setView('freeze')}>Freeze a new task</button>
+        )}
+      </div>
       {action.feedback}
     </main>
   )

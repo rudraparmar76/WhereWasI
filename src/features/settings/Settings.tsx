@@ -1,3 +1,4 @@
+import { ShortcutSetting } from './ShortcutSetting'
 import { DraftSettings } from '../drafts/DraftSettings'
 import { command } from '../../messaging/client'
 import { useState } from 'react'
@@ -17,6 +18,7 @@ export function Settings({
   return (
     <div className="settings">
       <DraftSettings action={action} />
+      <ShortcutSetting action={action} />
       <section className="card stack">
         <h2>Excluded websites</h2>
         <p>Exclude a domain and its subdomains from capture and restore.</p>

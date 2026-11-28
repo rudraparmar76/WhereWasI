@@ -17,6 +17,7 @@ Open `chrome://extensions`, enable **Developer mode**, click **Load unpacked**, 
 
 - Open the toolbar popup or use **Alt+Shift+W**. Chrome lets you reassign the shortcut at `chrome://extensions/shortcuts`.
 - Write the task name yourself, or enter a context note or next action to suggest a name from its first sentence. You can explicitly choose the current page title in the toolbar popup. A typed name stays as entered. If you select tab closure, Freeze first shows the saved workspace and waits for **Close saved tabs** or **Keep tabs open**. Resume the saved workspace to reopen them.
+- After resuming a workspace, open the toolbar popup in its window to see its name and saved next action. A tracked window shows **Auto-saving**. A manual or paused window shows **Last resumed here**. Open **Dashboard** to resume another workspace, or **Settings** to change the toolbar shortcut.
 - Open the dashboard to edit names, notes, next actions and saved URLs, archive workspaces, or search by remembered text.
 - Use **Save this link for later** to capture the active page. Assign it now or in the Read later section.
 - Select a resume destination above the cards. In the current window, matching URLs are reused. New windows preserve saved order and skip repeated URLs. When a next action is saved, Resume opens a temporary reminder tab in that window. **Continue to task** dismisses it and focuses the first restored page. An empty next action skips the reminder.

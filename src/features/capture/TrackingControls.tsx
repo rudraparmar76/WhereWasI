@@ -6,7 +6,9 @@ import type { useAction } from '../../shared/useAction'
 export function TrackingControls({
   workspace,
   action,
+  compact = false,
 }: {
+  compact?: boolean
   workspace: Workspace
   action: ReturnType<typeof useAction>
 }) {
@@ -28,8 +30,8 @@ export function TrackingControls({
   }, [workspace.id, workspace.status])
   if (workspace.status !== 'active') return null
   return (
-    <div className="capture-summary">
-      <strong>Auto-saving this workspace window</strong>
+    <div className={compact ? 'popup-tracking' : 'capture-summary'}>
+      <strong>{compact ? 'Auto-saving' : 'Auto-saving this workspace window'}</strong>
       <div className="actions">
         <button
           disabled={action.busy}

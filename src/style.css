@@ -25,3 +25,15 @@ small,.metadata,.url{font-size:.85rem;color:#52665a}.metadata{margin:18px 0 10px
 
 
 .reminder{max-width:560px;margin:clamp(24px,12vh,150px) auto;padding:32px}.reminder h1{font-size:2.4rem}.reminder .next{font-size:1.25rem;padding:14px}
+
+.toolbar-popup{gap:14px}
+.popup-context{min-width:0;display:grid;gap:6px}
+.popup-context h1{font-size:1.85rem;overflow-wrap:anywhere}
+.popup-context .next{margin:4px 0}
+.popup-context .next span{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;overflow-wrap:anywhere}
+.popup-tracking,.popup-actions{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.popup-tracking{justify-content:space-between;color:#31614b}
+.popup-tracking strong{font-size:.85rem}
+.popup-tracking button{padding:.35rem .65rem;font-size:.85rem}
+.popup-actions{border-top:1px solid #d1d7cc;padding-top:12px}
+.popup-actions button{flex:1 1 auto}

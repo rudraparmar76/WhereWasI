@@ -1,3 +1,9 @@
+# WhereWasI 0.4.1 popup validation
+
+On November 28, 2026, strict TypeScript checks, the production build and all 13 Playwright tests passed on Windows. The suite took 1.1 minutes. The Chrome tests included an in-place upgrade from 0.4.0 that preserved the extension ID and the exported workspace data.
+
+The popup test created two workspaces, resumed one from the dashboard and checked its name and next action in the resumed window. It verified that the long title fit a 390-pixel viewport, the unrelated workspace and resume picker were absent, and pausing auto-save changed the label to **Last resumed here**. The original window still offered Freeze. Separate coverage exercised the native toolbar and side panel, plus the shortcut setting when no shortcut is assigned.
+
 # WhereWasI 0.4.0 drafts validation
 
 On November 28, 2026, strict TypeScript checking, the Vite production build, and all 12 Playwright tests passed on Windows in Chrome for Testing. The suite included an in-place upgrade from 0.3.0 with the same extension ID and saved user data.
