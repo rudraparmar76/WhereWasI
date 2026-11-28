@@ -1,6 +1,8 @@
+import { DraftSettings } from '../drafts/DraftSettings'
+import { command } from '../../messaging/client'
 import { useState } from 'react'
 import { addExclusion, removeExclusion } from '../../services/settings'
-import { clearData, exportData } from '../../services/data'
+import { exportData } from '../../services/data'
 import { useAction } from '../../shared/useAction'
 
 export function Settings({
@@ -14,6 +16,7 @@ export function Settings({
   const [confirm, setConfirm] = useState(false)
   return (
     <div className="settings">
+      <DraftSettings action={action} />
       <section className="card stack">
         <h2>Excluded websites</h2>
         <p>Exclude a domain and its subdomains from capture and restore.</p>
@@ -92,7 +95,7 @@ export function Settings({
               disabled={action.busy}
               onClick={() =>
                 void action.act(async () => {
-                  await clearData()
+                  await command({ kind: 'clearAll' })
                   setConfirm(false)
                   return 'All saved data deleted.'
                 })

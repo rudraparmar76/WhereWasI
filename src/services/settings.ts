@@ -9,6 +9,7 @@ export async function addExclusion(input: string) {
   await db.transaction('rw', db.settings, async () => {
     const domains = await preferences()
     await db.settings.put({
+      ...(await db.settings.get('preferences')),
       id: 'preferences',
       excludedDomains: [...new Set([...domains, domain])],
     })
@@ -19,6 +20,7 @@ export async function removeExclusion(domain: string) {
   await db.transaction('rw', db.settings, async () => {
     const domains = await preferences()
     await db.settings.put({
+      ...(await db.settings.get('preferences')),
       id: 'preferences',
       excludedDomains: domains.filter((value) => value !== domain),
     })

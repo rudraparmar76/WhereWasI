@@ -1,8 +1,9 @@
-import type { Workspace, SavedTab, Later, Preferences } from '../domain/types'
+import type { Draft, Workspace, SavedTab, Later, Preferences } from '../domain/types'
 
 import Dexie, { type Table } from 'dexie'
 
 export const db = new Dexie('wherewasi') as Dexie & {
+  drafts: Table<Draft, string>
   workspaces: Table<Workspace, string>
   tabs: Table<SavedTab, string>
   later: Table<Later, string>
@@ -21,3 +22,6 @@ db.version(2)
   .upgrade((transaction) =>
     transaction.table('workspaces').where('status').equals('active').modify({ status: 'frozen' }),
   )
+
+// Drafts belong to their own store and appear in the workspace library only after conversion.
+db.version(3).stores({ drafts: 'id,updatedAt' })

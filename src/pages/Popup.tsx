@@ -1,3 +1,4 @@
+import { DraftIndicator } from '../features/drafts/DraftIndicator'
 import { TrackingControls } from '../features/capture/TrackingControls'
 import { useEffect, useState } from 'react'
 import type { Workspace } from '../domain/types'
@@ -64,6 +65,7 @@ export function Popup() {
           Open dashboard ↗
         </button>
       </header>
+      <DraftIndicator windowId={currentId} action={action} />
       <h1>{later ? 'Save for later' : active?.name || 'Freeze a task'}</h1>
       {later ? (
         <LaterForm workspaces={library.workspaces} action={action} />

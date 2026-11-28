@@ -28,5 +28,17 @@ export interface Later {
 }
 export interface Preferences {
   id: 'preferences'
+  draftsEnabled?: boolean
   excludedDomains: string[]
+}
+
+export interface DraftPage {
+  url: string
+  title: string
+}
+export interface Draft {
+  id: string
+  createdAt: number
+  updatedAt: number
+  pages: DraftPage[]
 }

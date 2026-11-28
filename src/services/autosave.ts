@@ -1,3 +1,13 @@
+import { readWindowSnapshot } from '../browser/windowSnapshot'
+import {
+  enrollDraftWindow,
+  expiryAlarm,
+  initializeDrafts,
+  isDraftWindow,
+  pauseDraftWindow,
+  pruneDrafts,
+  syncDraft,
+} from '../background/draftWindows'
 import { db } from '../storage/database'
 import { allowedUrl } from '../domain/urlPolicy'
 import type { SavedTab } from '../domain/types'
@@ -54,17 +64,9 @@ export async function startTracking(workspaceId: string, windowId: number) {
 async function synchronize(windowId: number, rememberRemoval = true) {
   const session = sessions.get(windowId)
   if (!session || closing.has(windowId)) return
-  // Read only the explicitly tracked window. Missing permission or a vanished window keeps the last good snapshot.
-  if (!(await chrome.permissions.contains({ permissions: ['tabs'] }))) return
-  const window = await chrome.windows.get(windowId, { populate: true }).catch(() => undefined)
-  if (!window?.tabs?.length || window.incognito || closing.has(windowId)) return
-  if (window.tabs.some((tab) => !tab.pendingUrl && !tab.url)) return
-  const excluded = await preferences()
-  const urls = new Map<string, string>()
-  for (const tab of window.tabs) {
-    const url = allowedUrl(tab.pendingUrl || tab.url || '', excluded)
-    if (!tab.incognito && url && !urls.has(url.href)) urls.set(url.href, tab.title || '')
-  }
+  const snapshot = await readWindowSnapshot(windowId)
+  if (!snapshot || closing.has(windowId)) return
+  const { urls, excluded } = snapshot
   let removed: SavedTab | undefined
   await db.transaction('rw', db.tabs, db.workspaces, async () => {
     const workspace = await db.workspaces.get(session.workspaceId)
@@ -143,6 +145,7 @@ async function initialize() {
   for (const task of await db.workspaces.where('status').equals('active').toArray()) {
     if (!sessionForWorkspace(task.id)) await setFrozen(task.id)
   }
+  await initializeDrafts(open)
   for (const id of sessions.keys()) await synchronize(id, false)
 }
 
@@ -155,21 +158,52 @@ export function installTracking() {
   function changed(windowId: number) {
     void ready
       .then(() => {
-        if (!sessions.has(windowId) || closing.has(windowId) || scheduled.has(windowId)) return
+        if (
+          (!sessions.has(windowId) && !isDraftWindow(windowId)) ||
+          closing.has(windowId) ||
+          scheduled.has(windowId)
+        )
+          return
         scheduled.add(windowId)
         return ordered(async () => {
           scheduled.delete(windowId)
-          await synchronize(windowId)
+          if (sessions.has(windowId)) await synchronize(windowId)
+          else await syncDraft(windowId, () => closing.has(windowId))
         })
       })
       .catch(report)
   }
-  chrome.tabs.onCreated.addListener((tab) => changed(tab.windowId))
+  chrome.alarms.onAlarm.addListener((alarm) => {
+    if (alarm.name === expiryAlarm) void ordered(pruneDrafts).catch(report)
+  })
+  chrome.windows.onCreated.addListener((window) => {
+    void ordered(async () => {
+      if (window.id === undefined || closing.has(window.id) || sessions.has(window.id)) return
+      await enrollDraftWindow(window)
+      await syncDraft(window.id, () => closing.has(window.id!))
+    }).catch(report)
+  })
+  chrome.tabs.onCreated.addListener((tab) => {
+    changed(tab.windowId)
+    void ready
+      .then(() => {
+        if (tab.id !== undefined && isDraftWindow(tab.windowId))
+          return chrome.action.setBadgeText({ tabId: tab.id, text: 'D' })
+      })
+      .catch(report)
+  })
   chrome.tabs.onUpdated.addListener((_id, info, tab) => {
     if (info.url || info.title || info.status === 'complete') changed(tab.windowId)
   })
   chrome.tabs.onMoved.addListener((_id, info) => changed(info.windowId))
-  chrome.tabs.onAttached.addListener((_id, info) => changed(info.newWindowId))
+  chrome.tabs.onAttached.addListener((id, info) => {
+    changed(info.newWindowId)
+    void ready
+      .then(() =>
+        chrome.action.setBadgeText({ tabId: id, text: isDraftWindow(info.newWindowId) ? 'D' : '' }),
+      )
+      .catch(report)
+  })
   chrome.tabs.onDetached.addListener((_id, info) => changed(info.oldWindowId))
   chrome.tabs.onRemoved.addListener((_id, info) => {
     if (info.isWindowClosing) closing.add(info.windowId)
@@ -180,6 +214,8 @@ export function installTracking() {
     void ordered(async () => {
       try {
         await stopTracking(id)
+        await pauseDraftWindow(id)
+        await chrome.storage.session.remove(['internal-window:' + id, 'context:' + id])
       } finally {
         closing.delete(id)
       }

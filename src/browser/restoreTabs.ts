@@ -11,6 +11,7 @@ export async function restoreTabs(unique: Set<string>, windowId?: number) {
     if (created?.id === undefined) throw new Error('Chrome did not open a window.')
     firstTabId = created.tabs?.[0]?.id
     destination = created.id
+    await chrome.storage.session.set({ ['internal-window:' + destination]: true })
     unique.delete(first)
     if (first) opened++
   } else {

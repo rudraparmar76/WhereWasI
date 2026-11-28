@@ -33,6 +33,16 @@ When updating an existing unpacked installation, replace the files in the same e
 
 **Finish workspace** archives a completed task. Use **Delete** to permanently remove it. A browser restart ends auto-saving sessions and retains their last saved lists.
 
+## Recover a task you forgot to freeze
+
+In **Settings**, turn on **Keep drafts of new windows**. It starts off. Only regular windows opened after enabling it qualify. A **D** on the extension icon marks a draft window. The toolbar popup shows **Draft saving is on** and **Pause for this window**.
+
+Open three research pages in a new window, then close the whole window. Return to **Dashboard → Recent drafts** for the dated entry, count, titles and URLs. Choose **Resume draft**, or **Save as workspace** to select the pages, name the task and add an optional next action. Saving creates one Frozen workspace and removes the draft. Discard removes the draft and stops tracking that window. Named workspace windows have their own auto-save and never produce a second draft.
+
+Drafts save eligible URLs in order, once per window. Closing one duplicate keeps the page if another copy remains. Closing its last copy removes the page if the window stays open. Closing the whole window preserves its last saved list. Incognito, restricted pages and excluded domains are skipped.
+
+Drafts stay in the Chrome profile. After seven days without an edit or resume they expire; Chrome's alarms API handles cleanup, and the worker also prunes at startup. Turning off the setting stops capture in all draft windows and keeps saved drafts. **Erase existing drafts** removes them. JSON export and **Delete all data** include drafts.
+
 ## Data and recovery
 
 Workspace records, tab metadata, reading links and exclusions live in IndexedDB. A transaction commits each workspace and its tabs together before the service worker can close captured tabs. A temporary session mapping links each browser window to its resumed workspace. Exported JSON contains private browsing metadata and notes.

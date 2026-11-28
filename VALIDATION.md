@@ -1,3 +1,11 @@
+# WhereWasI 0.4.0 drafts validation
+
+On November 28, 2026, strict TypeScript checking, the Vite production build, and all 12 Playwright tests passed on Windows in Chrome for Testing. The suite included an in-place upgrade from 0.3.0 with the same extension ID and saved user data.
+
+The draft recovery test started with capture disabled. With capture enabled it opened a new payment research window and verified per-window duplicate handling, exclusions, navigation, tab order, and preservation on window close and browser restart. It resumed the draft, selected two pages, assigned a workspace name and next action, and verified one Frozen workspace and no extra draft after workspace resume.
+
+Other tests exercised per-window pause, discard, global opt-out, preservation of existing drafts, and explicit erasure. The expiry test aged fixture records by eight days and triggered the real Chrome cleanup alarm. A forced IndexedDB failure during a saved-tab insert rolled back workspace creation and kept the original draft available. Existing workspace regression tests restored all 20 permitted URLs in order.
+
 # WhereWasI 0.3.0 auto-save validation
 
 On November 28, 2026 the production build and all nine tests passed on Windows with Chrome for Testing. The complete test suite took 54.6 seconds.

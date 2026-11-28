@@ -1,3 +1,13 @@
+import { clearData } from '../services/data'
+import {
+  discardDraft,
+  eraseDrafts,
+  pauseDraftWindow,
+  promoteDraft,
+  releaseFrozenDraft,
+  resumeDraft,
+  setDraftCapture,
+} from './draftWindows'
 import {
   freezeSession,
   installTracking,
@@ -16,6 +26,21 @@ chrome.runtime.onInstalled.addListener(() => {})
 
 async function dispatch(message: Request) {
   switch (message.kind) {
+    case 'setDraftCapture':
+      return setDraftCapture(message.enabled)
+    case 'eraseDrafts':
+      return eraseDrafts()
+    case 'clearAll':
+      await eraseDrafts()
+      return clearData()
+    case 'pauseDraft':
+      return pauseDraftWindow(message.windowId)
+    case 'discardDraft':
+      return discardDraft(message.draftId)
+    case 'resumeDraft':
+      return resumeDraft(message.draftId)
+    case 'promoteDraft':
+      return promoteDraft(message.draftId, message.name, message.nextAction, message.urls)
     case 'pause':
       return freezeSession(message.workspaceId)
     case 'undo':
@@ -24,14 +49,17 @@ async function dispatch(message: Request) {
       const result = await freeze(message.windowId, message.fields, message.close)
       const session = sessionForWindow(message.windowId)
       if (session) await freezeSession(session.workspaceId)
+      await releaseFrozenDraft(message.windowId)
       return result
     }
     case 'closeSaved':
       return closeSavedTabs(message.workspaceId, message.windowId, message.candidates)
-    case 'resume':
-      return navigator.locks.request('resume-' + message.workspaceId, () =>
-        resume(message.workspaceId, message.windowId),
-      )
+    case 'resume': {
+      const result = await resume(message.workspaceId, message.windowId)
+      if (!result.focused && message.windowId !== undefined)
+        await pauseDraftWindow(message.windowId)
+      return result
+    }
   }
 }
 

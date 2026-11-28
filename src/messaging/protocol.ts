@@ -6,12 +6,24 @@ export type FreezeFields = Pick<Workspace, 'name' | 'description' | 'nextAction'
 export type CloseCandidate = { id: number; url: string }
 
 export type Request =
+  | { kind: 'setDraftCapture'; enabled: boolean }
+  | { kind: 'eraseDrafts' | 'clearAll' }
+  | { kind: 'pauseDraft'; windowId: number }
+  | { kind: 'discardDraft' | 'resumeDraft'; draftId: string }
+  | { kind: 'promoteDraft'; draftId: string; name: string; nextAction: string; urls: string[] }
   | { kind: 'pause' | 'undo'; workspaceId: string }
   | { kind: 'freeze'; windowId: number; fields: FreezeFields; close: boolean }
   | { kind: 'resume'; workspaceId: string; windowId?: number }
   | { kind: 'closeSaved'; workspaceId: string; windowId: number; candidates: CloseCandidate[] }
 
 export interface Results {
+  setDraftCapture: void
+  eraseDrafts: void
+  clearAll: void
+  pauseDraft: void
+  discardDraft: void
+  resumeDraft: void
+  promoteDraft: void
   pause: void
   undo: void
   freeze: Awaited<ReturnType<typeof freeze>>
@@ -26,6 +38,24 @@ function isRecord(value: unknown): value is Record<string, unknown> {
 export function isRequest(value: unknown): value is Request {
   if (!isRecord(value)) return false
   switch (value.kind) {
+    case 'setDraftCapture':
+      return typeof value.enabled === 'boolean'
+    case 'eraseDrafts':
+    case 'clearAll':
+      return true
+    case 'pauseDraft':
+      return Number.isInteger(value.windowId)
+    case 'discardDraft':
+    case 'resumeDraft':
+      return typeof value.draftId === 'string'
+    case 'promoteDraft':
+      return (
+        typeof value.draftId === 'string' &&
+        typeof value.name === 'string' &&
+        typeof value.nextAction === 'string' &&
+        Array.isArray(value.urls) &&
+        value.urls.every((u) => typeof u === 'string')
+      )
     case 'freeze':
       return (
         Number.isInteger(value.windowId) &&

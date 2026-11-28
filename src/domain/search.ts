@@ -6,6 +6,7 @@ export const sections = [
   'Frozen',
   'Archived',
   'Read later',
+  'Recent drafts',
   'Settings',
 ] as const
 export type Section = (typeof sections)[number]

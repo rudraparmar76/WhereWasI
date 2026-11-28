@@ -1,6 +1,6 @@
 # WhereWasI architecture and function guide
 
-WhereWasI 0.3.0 ships as one Manifest V3 extension. Each service is an ordinary local TypeScript module with a defined responsibility. Chrome runs the popup, dashboard, side panel, reminder, and service worker in separate execution contexts. They share the extension's origin and the same IndexedDB database. All five contexts are released together.
+WhereWasI 0.4.0 ships as one Manifest V3 extension. Each service is an ordinary local TypeScript module with a defined responsibility. Chrome runs the popup, dashboard, side panel, reminder, and service worker in separate execution contexts. They share the extension's origin and the same IndexedDB database. All five contexts are released together.
 
 ## Follow one click
 
@@ -117,10 +117,25 @@ The worker installs the tab and window listeners in `services/autosave.ts`. Only
 | `undoRemoval` | Reopen the last removed eligible URL in its own workspace window. |
 | `TrackingControls` | Show auto-save status, Pause and Undo in the toolbar, dashboard and side panel. |
 
+## Recent drafts
+
+Drafts have a separate IndexedDB store keyed by a draft ID. Chrome session storage binds an eligible window ID to its draft. Enrollment happens on creation of a new regular window when the user has enabled drafts. Programmatically restored windows carry an internal-window marker before the creation event runs on the worker queue. A resumed draft can explicitly reconnect to its original ID. Existing windows never enroll merely because the preference changes.
+
+| Module | Responsibility |
+| --- | --- |
+| `browser/windowSnapshot.ts` | Build the ordered unique URL list shared by drafts and workspace auto-save. Missing tab metadata or permissions preserve the last snapshot. |
+| `services/drafts.ts` | Read preferences and recent drafts, update snapshots, enforce retention and convert a selected set of pages to a workspace in one transaction. |
+| `background/draftWindows.ts` | Enroll new windows, maintain badge and binding state, pause, resume, discard, purge expired records and schedule the next expiry alarm. |
+| `features/drafts/` | Render the opt-in setting, toolbar indicator, recent drafts, page selection and conversion form. |
+
+Conversion rechecks exclusions and writes the workspace, saved tabs and draft deletion atomically. Whole-window closure discards only the binding. A draft can be recovered after a browser restart from the local database.
+
 ## Data compatibility and verification
+
+Schema version 3 adds the drafts store. Existing profiles start with window drafts turned off. JSON exports include an additional drafts array.
 
 Schema version 2 changes legacy Active status to Frozen. This prevents old resumed tasks from silently opting existing windows into auto-save.
 
 The database retains its name (`wherewasi`), table names, indexes and record formats. Existing workspace IDs also continue to identify their tabs and reading links. The browser-facing popup, panel, reminder, dashboard and worker paths are stable. Keeping the same installation directory and Chrome profile preserves the extension origin during an unpacked upgrade.
 
-Run `npm ci`, `npm run build`, `npx playwright install chromium`, then `npm test`. To include the upgrade test, set `WHEREWASI_PREVIOUS_BUILD` to a separate unpacked copy of 0.2.1 before running the suite. The test copies it into a disposable directory, creates real records, updates that installation to the new bundle, compares the full export, and resumes the original task.
+Run `npm ci`, `npm run build`, `npx playwright install chromium`, then `npm test`. To include the upgrade test, set `WHEREWASI_PREVIOUS_BUILD` to a separate unpacked copy of 0.3.0 before running the suite. The test copies it into a disposable directory, creates real records, updates that installation to the new bundle, compares the full export, and resumes the original task.

@@ -1,3 +1,4 @@
+import { RecentDrafts } from '../features/drafts/RecentDrafts'
 import { sections, filterLibrary, type Section } from '../domain/search'
 import { useState, type ReactNode } from 'react'
 import { useLibrary } from '../shared/useLibrary'
@@ -24,7 +25,17 @@ export function Dashboard() {
     library.later,
   )
   let content: ReactNode
-  if (section === 'Settings') content = <Settings domains={library.domains} action={action} />
+  if (section === 'Recent drafts')
+    content = (
+      <RecentDrafts
+        action={action}
+        onSaved={() => {
+          setSection('Frozen')
+          setQuery('')
+        }}
+      />
+    )
+  else if (section === 'Settings') content = <Settings domains={library.domains} action={action} />
   else if (section === 'Read later')
     content = (
       <div className="reading">
@@ -111,7 +122,7 @@ export function Dashboard() {
             />
           </section>
         )}
-        {section !== 'Settings' && (
+        {section !== 'Settings' && section !== 'Recent drafts' && (
           <div className="toolbar">
             <input
               type="search"

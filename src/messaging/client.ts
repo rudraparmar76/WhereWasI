@@ -1,6 +1,6 @@
 import type { CloseCandidate, FreezeFields, Request, Results } from './protocol'
 
-async function command<T extends Request>(message: T): Promise<Results[T['kind']]> {
+export async function command<T extends Request>(message: T): Promise<Results[T['kind']]> {
   const reply = await chrome.runtime.sendMessage(message)
   if (!reply || reply.error) throw new Error(reply?.error || 'The extension did not respond.')
   return reply.value
