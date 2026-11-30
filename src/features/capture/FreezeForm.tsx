@@ -152,11 +152,7 @@ export function FreezeForm({
                   if (!customName && suggestion.name) setName(suggestion.name)
                   if (!note.trim() && suggestion.description) setNote(suggestion.description)
                   if (!next.trim() && suggestion.nextAction) setNext(suggestion.nextAction)
-                  setSuggestNote(
-                    suggestion.source === 'chrome-ai'
-                      ? 'Suggested with Chrome on-device AI.'
-                      : 'Suggested locally from tab titles.',
-                  )
+                  setSuggestNote('Suggested locally from your open tabs.')
                 })
                 .finally(() => setSuggesting(false))
             }}

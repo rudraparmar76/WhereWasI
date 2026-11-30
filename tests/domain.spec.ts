@@ -1,6 +1,6 @@
 import { expect, test } from '@playwright/test'
 import { filterLibrary } from '../src/domain/search'
-import { extractHost, suggestContextLocally } from '../src/domain/suggest'
+import { cleanTabTitle, extractHost, suggestContextLocally } from '../src/domain/suggest'
 import { suggestWorkspaceName } from '../src/domain/title'
 import { allowedUrl } from '../src/domain/urlPolicy'
 import type { Workspace, SavedTab } from '../src/domain/types'
@@ -48,6 +48,9 @@ test('worker messages require the fields for their operation', () => {
 test('local context suggestions summarize safe tab metadata without network calls', () => {
   expect(extractHost('https://www.github.com/org/repo?token=secret')).toBe('github.com')
   expect(extractHost('not-a-url')).toBe('')
+  expect(cleanTabTitle('what does dodo payments do - Google Search')).toBe(
+    'what does dodo payments do',
+  )
   expect(suggestContextLocally([])).toEqual({
     name: '',
     description: '',
@@ -56,14 +59,14 @@ test('local context suggestions summarize safe tab metadata without network call
   })
   expect(
     suggestContextLocally([
-      { title: 'Stripe Webhooks Guide', url: 'https://docs.stripe.com/webhooks?key=123' },
-      { title: 'API Keys', url: 'https://docs.stripe.com/keys' },
-      { title: 'Repo PR', url: 'https://www.github.com/acme/pay/pull/4' },
+      { title: 'Stripe Webhooks Guide - Google Search', url: 'https://www.google.com/search?q=stripe' },
+      { title: 'Stripe API Keys | Documentation', url: 'https://docs.stripe.com/keys' },
+      { title: 'Stripe Pricing & Fees', url: 'https://stripe.com/pricing' },
     ]),
   ).toEqual({
-    name: 'Stripe Webhooks Guide',
-    description: '3 tabs across docs.stripe.com, github.com',
-    nextAction: 'Continue with Stripe Webhooks Guide',
+    name: 'Stripe · Webhooks · API (Comparing)',
+    description: 'Comparing 3 tabs across google.com, docs.stripe.com, stripe.com',
+    nextAction: 'Compare Stripe · Webhooks',
     source: 'local',
   })
 })

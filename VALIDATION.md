@@ -2,7 +2,7 @@
 
 On November 28, 2026:
 - The dashboard workspace card grid (`.cards` / `WorkspaceCard`) was updated so cards in each grid row share equal height (`align-items: stretch`) and each card is collapsible via a compact chevron icon toggle. In the collapsed state, long workspace titles, context notes, and next-action text clamp to two lines with an ellipsis while keeping the operations buttons, next action, `View tabs`, and `Read later` controls visible.
-- Added on-device **Suggest context** support (`src/services/suggestContext.ts` + `src/domain/suggest.ts`) in `FreezeForm` and `WorkspaceEditor` using Chrome's built-in `LanguageModel` when available and falling back to deterministic local metadata grouping (sanitized titles and hostnames only, zero network calls).
+- Added local **Suggest context** support (`src/services/suggestContext.ts` + `src/domain/suggest.ts`) in `FreezeForm` and `WorkspaceEditor` using zero-download keyword/intent extraction from sanitized titles and hostnames (zero network calls).
 - Added `16x16`, `48x48`, and `128x128` extension icons in `public/icons/` and wired them into `public/manifest.json` for Chrome Web Store readiness.
 
 Strict TypeScript checks, the Vite production build (`npm run build`), and the 3 browser-independent domain tests (`tests/domain.spec.ts`) passed on Windows. Full Playwright browser tests require `npx playwright install chromium` in the local environment before running `npm test`.

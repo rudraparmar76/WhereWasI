@@ -7,8 +7,18 @@ export interface ContextSuggestion {
   name: string
   description: string
   nextAction: string
-  source: 'chrome-ai' | 'local'
+  source: 'local'
 }
+
+const STOP_WORDS = new Set([
+  'a', 'about', 'all', 'an', 'and', 'are', 'as', 'at', 'be', 'best', 'by', 'can', 'com',
+  'do', 'docs', 'documentation', 'does', 'for', 'from', 'get', 'guide', 'how', 'in', 'into',
+  'is', 'it', 'its', 'make', 'more', 'my', 'new', 'not', 'of', 'on', 'or', 'our', 'overview',
+  'page', 'search', 'set', 'that', 'the', 'their', 'this', 'to', 'up', 'use', 'using', 'vs',
+  'was', 'what', 'when', 'where', 'which', 'who', 'why', 'will', 'with', 'you', 'your',
+])
+
+const TRAILING_NOISE = /\s+(?:-|–|—|\||·)\s+(?:google search|bing|duckduckgo|github|stack overflow|youtube|medium|reddit|documentation|docs)$/i
 
 export function extractHost(url: string): string {
   try {
@@ -18,36 +28,89 @@ export function extractHost(url: string): string {
   }
 }
 
-function summarizeDomains(tabs: ContextTabInput[]): string {
+export function cleanTabTitle(title: string): string {
+  return title.trim().replace(TRAILING_NOISE, '').replace(/\s+/g, ' ').trim()
+}
+
+function topHosts(tabs: ContextTabInput[]): string[] {
   const counts = new Map<string, number>()
   for (const tab of tabs) {
     const host = extractHost(tab.url)
     if (host) counts.set(host, (counts.get(host) ?? 0) + 1)
   }
-  const top = [...counts.entries()]
+  return [...counts.entries()]
     .sort((a, b) => b[1] - a[1])
     .slice(0, 3)
     .map(([host]) => host)
-  return top.join(', ')
+}
+
+function extractTopKeywords(titles: string[]): string[] {
+  const counts = new Map<string, { count: number; display: string }>()
+  for (const title of titles) {
+    const seenInTitle = new Set<string>()
+    for (const raw of title.split(/[^a-zA-Z0-9]+/)) {
+      if (raw.length < 3) continue
+      const lower = raw.toLowerCase()
+      if (STOP_WORDS.has(lower) || /^\d+$/.test(lower) || seenInTitle.has(lower)) continue
+      seenInTitle.add(lower)
+      const entry = counts.get(lower)
+      if (entry) entry.count += 1
+      else counts.set(lower, { count: 1, display: raw })
+    }
+  }
+  return [...counts.values()]
+    .sort((a, b) => b.count - a.count)
+    .slice(0, 3)
+    .map((item) => item.display)
+}
+
+function detectIntent(tabs: ContextTabInput[], titles: string[]): string {
+  const joined = titles.join(' ').toLowerCase()
+  const hosts = tabs.map((t) => extractHost(t.url).toLowerCase())
+  if (/\b(pricing|fees|compare|comparison|alternative|plans)\b/.test(joined)) return 'Comparing'
+  if (
+    hosts.some((h) => h === 'github.com' || h === 'stackoverflow.com' || h === 'localhost' || h === '127.0.0.1') ||
+    /\b(bug|error|fix|issue|debug|pull request|pr)\b/.test(joined)
+  ) {
+    return 'Working on'
+  }
+  if (hosts.some((h) => h.includes('youtube.com') || h === 'youtu.be')) return 'Watching'
+  return 'Researching'
+}
+
+function formatTopicLabel(keywords: string[]): string {
+  return keywords
+    .map((word) => (word === word.toLowerCase() ? word[0].toUpperCase() + word.slice(1) : word))
+    .join(' · ')
 }
 
 /**
- * Derive a local, deterministic task summary from safe tab metadata (titles and hostnames).
+ * Derive a local, zero-download task summary from safe tab metadata (titles and hostnames).
  */
 export function suggestContextLocally(tabs: ContextTabInput[]): ContextSuggestion {
   if (tabs.length === 0) {
     return { name: '', description: '', nextAction: '', source: 'local' }
   }
-  const titles = tabs.map((tab) => tab.title.trim()).filter(Boolean)
-  const primary = titles[0] || extractHost(tabs[0].url) || 'Saved workspace'
-  const domains = summarizeDomains(tabs)
-  const countLabel = `${tabs.length} ${tabs.length === 1 ? 'tab' : 'tabs'}`
-  const description = domains ? `${countLabel} across ${domains}` : countLabel
-  return {
-    name: primary.slice(0, 160),
-    description,
-    nextAction: `Continue with ${primary}`.slice(0, 160),
-    source: 'local',
-  }
-}
+  const cleanedTitles = tabs.map((tab) => cleanTabTitle(tab.title)).filter(Boolean)
+  const primary = cleanedTitles[0] || extractHost(tabs[0].url) || 'Saved workspace'
+  const hosts = topHosts(tabs)
+  const keywords = extractTopKeywords(cleanedTitles)
+  const intent = detectIntent(tabs, cleanedTitles)
 
+  const name =
+    tabs.length > 1 && keywords.length >= 2
+      ? `${formatTopicLabel(keywords)} (${intent})`.slice(0, 160)
+      : primary.slice(0, 160)
+
+  const countLabel = `${tabs.length} ${tabs.length === 1 ? 'tab' : 'tabs'}`
+  const description = hosts.length
+    ? `${intent} ${countLabel} across ${hosts.join(', ')}`
+    : `${intent} ${countLabel}`
+
+  const nextAction =
+    intent === 'Comparing' && keywords.length >= 2
+      ? `Compare ${formatTopicLabel(keywords.slice(0, 2))}`.slice(0, 160)
+      : `Continue with ${primary}`.slice(0, 160)
+
+  return { name, description, nextAction, source: 'local' }
+}

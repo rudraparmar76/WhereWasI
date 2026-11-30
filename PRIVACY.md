@@ -14,9 +14,9 @@ WhereWasI is a **100% local-first** Chrome extension. Your browsing tasks, saved
 - Browser history outside explicitly frozen, auto-saved, or opted-in draft windows.
 - Excluded domains configured in **Settings**, plus URLs with inline credentials or recognized authentication parameters.
 
-## On-Device AI ("Suggest context")
+## Local Context Suggestions ("Suggest context")
 - When you click **Suggest context**, WhereWasI only inspects sanitized tab titles and hostnames (never query strings or page content).
-- If Chrome's built-in on-device `LanguageModel` is available, summarization runs locally on your device. Otherwise, it falls back to deterministic local domain grouping. No data is sent over the network.
+- Summarization runs synchronously in-memory in your browser with zero external downloads and zero network calls.
 
 ## Your Controls
 - **Export JSON**: Download all local data anytime from **Settings → Export JSON**.

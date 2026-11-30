@@ -29,7 +29,7 @@ When switching between research, debugging, or planning, leaving 25 tabs open cr
 ## Features
 
 - **Freeze & Resume Tasks**: Capture all eligible tabs in a window in seconds, optionally close them after saving, and reopen them later in exact order without duplicates.
-- **On-Device Context Suggestions**: Click **Suggest context** to draft a task name, summary, and next action from sanitized tab titles and domains using Chrome's built-in on-device AI (`LanguageModel`) with a deterministic local fallback — zero network calls.
+- **Instant Local Context Suggestions**: Click **Suggest context** to draft a task name, summary, and next action locally from sanitized tab titles and domains — zero downloads, zero API keys, and zero network calls.
 - **Calm Dashboard Grid**: Search across workspace names, notes, next actions, tab titles, and URLs; expand/collapse long cards; edit tabs inline; archive or delete.
 - **Dedicated-Window Auto-Save**: Resuming in **New window · auto-save** keeps your workspace tabs synced as you browse, with **Pause auto-save** and **Undo tab removal**.
 - **Side Panel & Next-Action Reminder**: Keep your task context beside your work in Chrome's native side panel, and get a clean reminder tab on resume when a next action is set.
