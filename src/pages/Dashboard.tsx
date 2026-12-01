@@ -3,7 +3,7 @@ import { sections, filterLibrary, type Section } from '../domain/search'
 import { useState, type ReactNode } from 'react'
 import { useLibrary } from '../shared/useLibrary'
 import { useAction } from '../shared/useAction'
-import { Brand } from '../shared/Brand'
+import { Brand, BUY_ME_A_COFFEE_URL } from '../shared/Brand'
 import { Destination } from '../features/resume/Destination'
 import { FreezeForm } from '../features/capture/FreezeForm'
 import { LaterRow } from '../features/reading/LaterRow'
@@ -94,7 +94,17 @@ export function Dashboard() {
             </button>
           ))}
         </nav>
-        <span className="local">● Stored on this device</span>
+        <div className="sidebar-footer">
+          <a
+            className="coffee-link"
+            href={BUY_ME_A_COFFEE_URL}
+            target="_blank"
+            rel="noreferrer"
+          >
+            ☕ Buy me a coffee
+          </a>
+          <span className="local">● Stored on this device</span>
+        </div>
       </aside>
       <main className="library">
         <header className="library-header">

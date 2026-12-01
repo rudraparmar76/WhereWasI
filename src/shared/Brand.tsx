@@ -1,3 +1,5 @@
+export const BUY_ME_A_COFFEE_URL = 'https://buymeacoffee.com/rudrraa76'
+
 export function Brand() {
   return (
     <div className="brand">

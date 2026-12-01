@@ -3,7 +3,7 @@ import { useEffect, useState } from 'react'
 import { openDashboard } from '../browser/navigation'
 import { useLibrary } from '../shared/useLibrary'
 import { useAction } from '../shared/useAction'
-import { Brand } from '../shared/Brand'
+import { Brand, BUY_ME_A_COFFEE_URL } from '../shared/Brand'
 import { DraftIndicator } from '../features/drafts/DraftIndicator'
 import { TrackingControls } from '../features/capture/TrackingControls'
 import { FreezeForm } from '../features/capture/FreezeForm'
@@ -133,6 +133,14 @@ export function Popup() {
           <button onClick={() => setView('freeze')}>Freeze a new task</button>
         )}
       </div>
+      <a
+        className="coffee-link popup-coffee"
+        href={BUY_ME_A_COFFEE_URL}
+        target="_blank"
+        rel="noreferrer"
+      >
+        ☕ Buy me a coffee
+      </a>
       {action.feedback}
     </main>
   )

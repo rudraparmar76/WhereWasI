@@ -11,9 +11,11 @@
 <p align="center">
   <a href="#quick-start">Quick Start</a> •
   <a href="#features">Features</a> •
+  <a href="#product-promo">Product Promo</a> •
   <a href="#production-build--chrome-web-store">Production Build</a> •
   <a href="PRIVACY.md">Privacy</a> •
-  <a href="CONTRIBUTING.md">Contributing</a>
+  <a href="CONTRIBUTING.md">Contributing</a> •
+  <a href="https://buymeacoffee.com/rudrraa76">Buy Me a Coffee</a>
 </p>
 
 ---
@@ -96,6 +98,23 @@ Playwright loads the production `dist/` extension into isolated Chrome profiles 
    cd dist && zip -r ../wherewasi-0.7.0.zip .
    ```
 3. Reference [PRIVACY.md](PRIVACY.md) for Chrome Web Store privacy disclosures and permission justifications.
+
+---
+
+## Product Promo
+
+<video src="marketing/WhereWasI-Promo.mp4" controls width="100%"></video>
+
+- Watch or download the promo video directly: [marketing/WhereWasI-Promo.mp4](marketing/WhereWasI-Promo.mp4)
+- Interactive HTML launch showcase: [marketing/promo.html](marketing/promo.html)
+
+---
+
+## Support
+
+If **WhereWasI** saves you time and keeps your browser calm, consider supporting development:
+
+[![Buy Me A Coffee](https://img.shields.io/badge/Buy%20Me%20a%20Coffee-ffdd00?style=for-the-badge&logo=buy-me-a-coffee&logoColor=black)](https://buymeacoffee.com/rudrraa76)
 
 ---
 
