@@ -103,9 +103,17 @@ Playwright loads the production `dist/` extension into isolated Chrome profiles 
 
 ## Product Promo
 
-<video src="marketing/WhereWasI-Promo.mp4" controls width="100%"></video>
+<p align="center">
+  <a href="https://www.youtube.com/watch?v=TYyZzh8YhnU">
+    <img src="https://img.youtube.com/vi/TYyZzh8YhnU/hqdefault.jpg" alt="Watch the WhereWasI product demo on YouTube" width="640" />
+  </a>
+</p>
 
-- Watch or download the promo video directly: [marketing/WhereWasI-Promo.mp4](marketing/WhereWasI-Promo.mp4)
+<p align="center">
+  <a href="https://www.youtube.com/watch?v=TYyZzh8YhnU"><strong>▶ Watch the product demo on YouTube</strong></a>
+</p>
+
+- View or download the original promo video: [marketing/WhereWasI-Promo.mp4](marketing/WhereWasI-Promo.mp4)
 - Interactive HTML launch showcase: [marketing/promo.html](marketing/promo.html)
 
 ---
