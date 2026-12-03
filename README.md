@@ -5,7 +5,22 @@
 <h1 align="center">WhereWasI</h1>
 
 <p align="center">
-  <strong>A local-first memory layer for Chrome — freeze any task with context, clear the clutter, and pick up right where you left off.</strong>
+  <strong>A local-first memory layer for your browser — freeze any task with context, clear the clutter, and pick up right where you left off.</strong>
+</p>
+
+<p align="center">
+  <a href="https://github.com/rudraparmar76/WhereWasI/releases/latest">
+    <img src="https://img.shields.io/github/v/release/rudraparmar76/WhereWasI?style=for-the-badge&label=Download&color=blue" alt="Download" />
+  </a>
+  <a href="https://github.com/rudraparmar76/WhereWasI/releases">
+    <img src="https://img.shields.io/github/downloads/rudraparmar76/WhereWasI/total?style=for-the-badge&color=success" alt="Downloads" />
+  </a>
+  <a href="https://github.com/rudraparmar76/WhereWasI/stargazers">
+    <img src="https://img.shields.io/github/stars/rudraparmar76/WhereWasI?style=for-the-badge&color=yellow" alt="GitHub Stars" />
+  </a>
+  <a href="LICENSE">
+    <img src="https://img.shields.io/badge/License-MIT-purple?style=for-the-badge" alt="MIT License" />
+  </a>
 </p>
 
 <p align="center">
@@ -16,6 +31,10 @@
   <a href="PRIVACY.md">Privacy</a> •
   <a href="CONTRIBUTING.md">Contributing</a> •
   <a href="https://buymeacoffee.com/rudrraa76">Buy Me a Coffee</a>
+</p>
+
+<p align="center">
+  <strong>Available on Microsoft Edge • Chrome via manual installation</strong>
 </p>
 
 ---
