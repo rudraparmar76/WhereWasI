@@ -34,7 +34,12 @@
 </p>
 
 <p align="center">
-  <strong>Available on Microsoft Edge • Chrome via manual installation</strong>
+  <strong>
+    Available on
+    <a href="https://microsoftedge.microsoft.com/addons/detail/hpbkflghglgbmpfimdnnpfdebjobcebd">Microsoft Edge</a>
+    •
+    <a href="https://github.com/rudraparmar76/WhereWasI/releases/download/v0.7.0">Chrome via manual installation</a>
+  </strong>
 </p>
 
 ---
