@@ -86,12 +86,16 @@ export async function resume(workspaceId: string, windowId?: number) {
   // Grouping can fail while the tab strip is being edited. The reading entry and successful restore still stand.
   await groupRestoredReading(workspaceId, destination, readingTabIds).catch(() => undefined)
   const autoSaving = windowId === undefined && failedWorking === 0
+  const last = stored.find((tab) => tab.id === workspace.lastFocusedTabId)
+  const target = last && unique.has(last.url) ? restored.get(last.url) : undefined
+  if (target !== undefined && target !== firstTabId)
+    await chrome.tabs.update(target, { active: true }).catch(() => undefined)
   await db.workspaces.update(workspaceId, { status: 'frozen', lastResumedAt: Date.now() })
   if (autoSaving) await startTracking(workspaceId, destination)
   await chrome.storage.session.set({ ['context:' + destination]: workspaceId })
   const reminderFailed =
     Boolean(workspace.nextAction.trim()) &&
-    !(await showReminder(workspaceId, destination, firstTabId, existing))
+    !(await showReminder(workspaceId, destination, target ?? firstTabId, existing))
   return {
     readingCount: restoredReading.length,
     focused: false,

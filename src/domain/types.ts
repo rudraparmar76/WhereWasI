@@ -8,6 +8,13 @@ export interface Workspace {
   createdAt: number
   updatedAt: number
   lastResumedAt?: number
+  lastFocusedTabId?: string
+  rewind?: RewindPage[]
+}
+export interface RewindPage {
+  title: string
+  url: string
+  removedAt: number
 }
 export interface SavedTab {
   id: string
@@ -31,6 +38,7 @@ export interface Later {
 export interface Preferences {
   id: 'preferences'
   draftsEnabled?: boolean
+  rewindDisabled?: boolean
   excludedDomains: string[]
 }
 

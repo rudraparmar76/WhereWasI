@@ -17,5 +17,7 @@ export async function readWindowSnapshot(windowId: number) {
     const url = allowedUrl(tab.pendingUrl || tab.url || '', excluded)
     if (!tab.incognito && url && !urls.has(url.href)) urls.set(url.href, tab.title || '')
   }
-  return { urls, excluded }
+  const active = window.tabs.find((tab) => tab.active && !tab.incognito)
+  const activeUrl = allowedUrl(active?.pendingUrl || active?.url || '', excluded)?.href
+  return { urls, excluded, activeUrl }
 }

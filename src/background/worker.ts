@@ -15,6 +15,7 @@ import {
   ordered,
   sessionForWindow,
   undoRemoval,
+  restoreRewind,
 } from '../services/autosave'
 import { isRequest, type Request } from '../messaging/protocol'
 import { closeSavedTabs, freeze } from '../services/capture'
@@ -27,6 +28,8 @@ chrome.runtime.onInstalled.addListener(() => {})
 
 async function dispatch(message: Request) {
   switch (message.kind) {
+    case 'restoreRewind':
+      return restoreRewind(message.workspaceId, message.url)
     case 'finishReading':
       return finishReading(message.itemId, message.workspaceId)
     case 'setDraftCapture':
@@ -49,7 +52,8 @@ async function dispatch(message: Request) {
     case 'undo':
       return undoRemoval(message.workspaceId)
     case 'freeze': {
-      const result = await freeze(message.windowId, message.fields, message.close)
+      const result = await freeze(message.windowId, message.fields, message.close, message.selection)
+      if (result.partial) return result
       const session = sessionForWindow(message.windowId)
       if (session) await freezeSession(session.workspaceId)
       await releaseFrozenDraft(message.windowId)

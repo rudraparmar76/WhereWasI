@@ -51,11 +51,15 @@ export async function removeSavedTab(workspaceId: string, tabId: string) {
   })
 }
 
-export async function appendSavedTab(workspaceId: string, input: string) {
+export async function appendSavedTab(workspaceId: string, input: string, fromRewind = false) {
   await db.transaction('rw', db.tabs, db.workspaces, db.settings, db.later, async () => {
     const url = allowedUrl(input, await preferences())
     if (!url) throw new Error('Enter an allowed HTTP or HTTPS URL.')
-    if (!(await getWorkspace(workspaceId))) throw new Error('This workspace was deleted.')
+    const workspace = await getWorkspace(workspaceId)
+    if (!workspace) throw new Error('This workspace was deleted.')
+    const page = workspace.rewind?.find((item) => item.url === url.href)
+    if (fromRewind && (!page || workspace.status === 'active'))
+      throw new Error('This page is no longer available in Rewind.')
     const tabs = await db.tabs.where('workspaceId').equals(workspaceId).sortBy('position')
     if (tabs.some((tab) => tab.url === url.href))
       throw new Error('This URL is already saved in the workspace.')
@@ -73,10 +77,18 @@ export async function appendSavedTab(workspaceId: string, input: string) {
       id: crypto.randomUUID(),
       workspaceId,
       url: url.href,
-      title: url.hostname,
+      title: page?.title || url.hostname,
       position: (tabs.at(-1)?.position ?? -1) + 1,
       capturedAt: now,
     })
-    await db.workspaces.update(workspaceId, { updatedAt: now })
+    await db.workspaces.update(workspaceId, {
+      updatedAt: now,
+      rewind: workspace.rewind?.filter((item) => item.url !== url.href),
+    })
   })
+}
+
+export async function clearRewind(workspaceId: string) {
+  await db.workspaces.update(workspaceId, { rewind: [] })
+  return 'Cleared Rewind for this workspace.'
 }

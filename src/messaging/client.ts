@@ -6,8 +6,8 @@ export async function command<T extends Request>(message: T): Promise<Results[T[
   return reply.value
 }
 
-export function requestFreeze(windowId: number, fields: FreezeFields, close: boolean) {
-  return command({ kind: 'freeze', windowId, fields, close })
+export function requestFreeze(windowId: number, fields: FreezeFields, close: boolean, selection?: CloseCandidate[]) {
+  return command({ kind: 'freeze', windowId, fields, close, selection })
 }
 
 export function requestResume(workspaceId: string, windowId?: number) {

@@ -2,15 +2,17 @@ import { ShortcutSetting } from './ShortcutSetting'
 import { DraftSettings } from '../drafts/DraftSettings'
 import { command } from '../../messaging/client'
 import { useState } from 'react'
-import { addExclusion, removeExclusion } from '../../services/settings'
+import { addExclusion, removeExclusion, setRewindEnabled } from '../../services/settings'
 import { exportData } from '../../services/data'
 import { useAction } from '../../shared/useAction'
 
 export function Settings({
   domains,
+  rewindEnabled,
   action,
 }: {
   domains: string[]
+  rewindEnabled: boolean
   action: ReturnType<typeof useAction>
 }) {
   const [domain, setDomain] = useState('')
@@ -18,6 +20,24 @@ export function Settings({
   return (
     <div className="settings">
       <DraftSettings action={action} />
+      <section className="card stack">
+        <h2>Workspace Rewind</h2>
+        <label className="inline">
+          <input
+            type="checkbox"
+            checked={rewindEnabled}
+            disabled={action.busy}
+            onChange={(event) => {
+              const enabled = event.target.checked
+              if (enabled || window.confirm('Turn off Rewind and clear it for all workspaces?'))
+                void action.act(() => setRewindEnabled(enabled))
+            }}
+          />
+          Remember recently closed pages
+        </label>
+        <p>Auto-save keeps up to 20 closed or replaced pages per workspace on this device.
+          Turning this off clears all Rewind lists.</p>
+      </section>
       <ShortcutSetting action={action} />
       <section className="card stack">
         <h2>Excluded websites</h2>

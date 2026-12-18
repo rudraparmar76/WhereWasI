@@ -6,6 +6,7 @@ import { useAction } from '../shared/useAction'
 import { Brand } from '../shared/Brand'
 import { reopen } from '../features/resume/reopen'
 import { Context } from '../features/workspaces/Context'
+import { Rewind } from '../features/workspaces/Rewind'
 
 export function Panel() {
   const library = useLibrary()
@@ -96,6 +97,7 @@ export function Panel() {
               </li>
             ))}
           </ul>
+          <Rewind workspace={workspace} action={action} />
         </div>
       ) : (
         <p>Freeze a workspace to keep its context here.</p>

@@ -6,6 +6,7 @@ import { suggestContext } from '../../services/suggestContext'
 import { errorText } from '../../shared/format'
 import { requestFreeze, requestTabClosure } from '../../messaging/client'
 import { useAction } from '../../shared/useAction'
+import { TabPicker, tabUrl } from './TabPicker'
 
 export function FreezeForm({
   onSaved,
@@ -19,7 +20,10 @@ export function FreezeForm({
   const [customName, setName] = useState<string>()
   const [note, setNote] = useState('')
   const [next, setNext] = useState('')
-  const name = customName ?? suggestWorkspaceName(note, next)
+  const [selection, setSelection] = useState<Set<string>>()
+  const [topic, setTopic] = useState('')
+  const selected = snapshot?.eligible.filter((tab) => !selection || selection.has(tabUrl(tab))) ?? []
+  const name = customName ?? (topic || suggestWorkspaceName(note, next))
   const [receipt, setReceipt] = useState<Awaited<ReturnType<typeof requestFreeze>>>()
   const [close, setClose] = useState(false)
   const [loadError, setLoadError] = useState('')
@@ -43,6 +47,7 @@ export function FreezeForm({
         windowId,
         { name, description: note.trim(), nextAction: next.trim() },
         close,
+        selection ? selected.map((tab) => ({ id: tab.id!, url: tabUrl(tab) })) : undefined,
       )
       if (close) setReceipt(result)
       else onSaved(result.workspace)
@@ -51,9 +56,12 @@ export function FreezeForm({
     })
   }
   if (receipt && windowId !== undefined) {
-    const done = () => {
+    const done = async () => {
       setReceipt(undefined)
       onSaved(receipt.workspace)
+      setSelection(undefined)
+      setTopic('')
+      setSnapshot(await capture(windowId))
     }
     return (
       <section className="card stack" aria-label="Saved workspace">
@@ -69,14 +77,14 @@ export function FreezeForm({
                 windowId,
                 receipt.candidates,
               )
-              done()
+              await done()
               return 'Closed ' + closed + ' of ' + receipt.candidates.length + ' saved tabs.'
             })
           }
         >
           Close saved tabs
         </button>
-        <button disabled={action.busy} onClick={done}>
+        <button disabled={action.busy} onClick={() => void action.act(done)}>
           Keep tabs open
         </button>
       </section>
@@ -94,14 +102,15 @@ export function FreezeForm({
               {snapshot.eligible.length} eligible · {snapshot.skipped.length} skipped
             </span>
             {snapshot.eligible.length > 0 && (
-              <details>
-                <summary>Preview eligible tabs</summary>
-                <ol>
-                  {snapshot.eligible.map((tab) => (
-                    <li key={tab.id}>{tab.title || tab.pendingUrl || tab.url}</li>
-                  ))}
-                </ol>
-              </details>
+              <TabPicker
+                tabs={snapshot.eligible}
+                selection={selection}
+                onChange={(urls, label) => {
+                  setSelection(urls)
+                  setTopic(label?.slice(0, 160) ?? '')
+                  setSuggestNote('')
+                }}
+              />
             )}
             {snapshot.skipped.length > 0 && (
               <details>
@@ -130,12 +139,12 @@ export function FreezeForm({
       </label>
       {!name &&
         snapshot?.active?.title &&
-        snapshot.eligible.some((tab) => tab.id === snapshot.active?.id) && (
+        selected.some((tab) => tab.id === snapshot.active?.id) && (
           <button type="button" onClick={() => setName(snapshot.active!.title!.slice(0, 160))}>
             Use current page title
           </button>
         )}
-      {snapshot && snapshot.eligible.length > 0 && (
+      {selected.length > 0 && (
         <div className="actions">
           <button
             type="button"
@@ -143,7 +152,7 @@ export function FreezeForm({
             onClick={() => {
               setSuggesting(true)
               void suggestContext(
-                snapshot.eligible.map((tab) => ({
+                selected.map((tab) => ({
                   title: tab.title || '',
                   url: tab.pendingUrl || tab.url || '',
                 })),
@@ -182,7 +191,7 @@ export function FreezeForm({
         <input type="checkbox" checked={close} onChange={(e) => setClose(e.target.checked)} /> Close
         captured tabs after saving
       </label>
-      <button className="primary" disabled={action.busy || !snapshot?.eligible.length}>
+      <button className="primary" disabled={action.busy || !selected.length}>
         Freeze workspace
       </button>
     </form>

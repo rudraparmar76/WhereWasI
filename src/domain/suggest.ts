@@ -32,6 +32,43 @@ export function cleanTabTitle(title: string): string {
   return title.trim().replace(TRAILING_NOISE, '').replace(/\s+/g, ' ').trim()
 }
 
+// Each suggestion is a selectable set, so one page can belong to several topics.
+export function suggestGroups(tabs: ContextTabInput[]) {
+  const candidates = new Map<string, { label: string; urls: Set<string> }>()
+  function add(label: string, url: string) {
+    const key = label.toLowerCase()
+    const group = candidates.get(key) ?? { label, urls: new Set<string>() }
+    group.urls.add(url)
+    candidates.set(key, group)
+  }
+  const total = new Set(tabs.map((tab) => tab.url)).size
+  for (const { url, title } of tabs) {
+    const host = extractHost(url)
+    if (!host) continue
+    if (host === 'github.com' || host === 'gitlab.com') {
+      const [, owner, repo] = new URL(url).pathname.split('/')
+      if (owner && repo) add(owner + '/' + repo, url)
+    }
+    if (title && title !== url) {
+      const words = cleanTabTitle(title).match(/[\p{L}\p{N}]+/gu) ?? []
+      for (const word of words) {
+        if (word.length >= 3 && word.length <= 36 && !STOP_WORDS.has(word.toLowerCase()) && /\p{L}/u.test(word))
+          add(word, url)
+      }
+    }
+    add(host, url)
+  }
+  const groups: { label: string; urls: Set<string> }[] = []
+  for (const group of [...candidates.values()].sort((a, b) => b.urls.size - a.urls.size)) {
+    if (group.urls.size < 2 || group.urls.size === total) continue
+    if (groups.some((other) => group.urls.size === other.urls.size &&
+      [...group.urls].every((url) => other.urls.has(url)))) continue
+    groups.push(group)
+    if (groups.length === 5) break
+  }
+  return groups
+}
+
 function topHosts(tabs: ContextTabInput[]): string[] {
   const counts = new Map<string, number>()
   for (const tab of tabs) {

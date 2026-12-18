@@ -1,10 +1,41 @@
 import { expect, test } from '@playwright/test'
 import { filterLibrary } from '../src/domain/search'
-import { cleanTabTitle, extractHost, suggestContextLocally } from '../src/domain/suggest'
+import { cleanTabTitle, extractHost, suggestContextLocally, suggestGroups } from '../src/domain/suggest'
+import { updateRewind } from '../src/domain/rewind'
 import { suggestWorkspaceName } from '../src/domain/title'
 import { allowedUrl } from '../src/domain/urlPolicy'
 import type { Workspace, SavedTab } from '../src/domain/types'
 import { isRequest } from '../src/messaging/protocol'
+
+test('topic suggestions span sites and ignore duplicates and singletons', () => {
+  const pages = [
+    { title: 'Stripe refunds', url: 'https://docs.example/refunds' },
+    { title: 'Stripe fees', url: 'https://prices.example/fees' },
+    { title: 'Unrelated', url: 'https://other.example/' },
+  ]
+  expect(suggestGroups([...pages, pages[2]])).toEqual([
+    { label: 'Stripe', urls: new Set(pages.slice(0, 2).map((page) => page.url)) },
+  ])
+  expect(suggestGroups(pages.slice(0, 2))).toEqual([])
+  expect(isRequest({ kind: 'freeze', windowId: 1, fields: {
+    name: 'test', description: '', nextAction: '',
+  }, close: true, selection: [{ id: 'bad', url: 'x' }] })).toBe(false)
+})
+
+test('Rewind caps unique pages and rejects open, restricted or excluded URLs', () => {
+  const history = Array.from({ length: 25 }, (_, i) => ({
+    title: 'Doc', url: 'https://docs.example/' + i, removedAt: 1,
+  }))
+  const page = { id: 'a', workspaceId: 'w', position: 0, capturedAt: 1, ...history[3] }
+  const pages = updateRewind([
+    { ...page, url: 'https://docs.example/?token=private' },
+    { ...page, url: 'https://sub.blocked.example/' },
+    ...history,
+  ], [page], new Set([history[0].url]), ['blocked.example'], 5)
+  expect(pages).toHaveLength(20)
+  expect(pages[0]).toEqual({ ...history[3], removedAt: 5 })
+  expect(pages.at(-1)).toEqual(history[20])
+})
 
 test('task naming and search run independently of a browser and its database', () => {
   expect(suggestWorkspaceName('Compare plans. Read both offers.', 'Review prices')).toBe(

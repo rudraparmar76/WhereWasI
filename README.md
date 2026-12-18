@@ -9,8 +9,8 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/rudraparmar76/WhereWasI/releases/latest">
-    <img src="https://img.shields.io/github/v/release/rudraparmar76/WhereWasI?style=for-the-badge&label=Download&color=blue" alt="Download" />
+  <a href="https://github.com/rudraparmar76/WhereWasI/raw/refs/heads/main/wherewasi-0.8.0.zip">
+    <img src="https://img.shields.io/badge/Download-v0.8.0-blue?style=for-the-badge" alt="Download WhereWasI 0.8.0" />
   </a>
   <a href="https://github.com/rudraparmar76/WhereWasI/releases">
     <img src="https://img.shields.io/github/downloads/rudraparmar76/WhereWasI/total?style=for-the-badge&color=success" alt="Downloads" />
@@ -38,7 +38,7 @@
     Available on
     <a href="https://microsoftedge.microsoft.com/addons/detail/hpbkflghglgbmpfimdnnpfdebjobcebd">Microsoft Edge</a>
     •
-    <a href="https://github.com/rudraparmar76/WhereWasI/releases/download/v0.7.0/wherewasi-0.7.0.zip">Chrome via manual installation</a>
+    <a href="https://github.com/rudraparmar76/WhereWasI/raw/refs/heads/main/wherewasi-0.8.0.zip">Chrome via manual installation</a>
   </strong>
 </p>
 
@@ -54,6 +54,10 @@ When switching between research, debugging, or planning, leaving 25 tabs open cr
 
 ## Features
 
+- **Smart Freeze** groups related pages by shared title words, site, or repository. Pick a group and adjust its pages before saving. Duplicate URLs count once.
+- **Last viewed** takes you back to the last working tab while keeping your original tab order. If you set a next action, choose **Continue to task** to jump there.
+- **Workspace Rewind** remembers up to 20 pages you closed or navigated away from in each auto-saving workspace. Search the dashboard for a title or URL, then choose **Restore** to reopen the page in the active workspace or add it to the next resume.
+
 - **Freeze & Resume Tasks**: Capture all eligible tabs in a window in seconds, optionally close them after saving, and reopen them later in exact order without duplicates.
 - **Instant Local Context Suggestions**: Click **Suggest context** to draft a task name, summary, and next action locally from sanitized tab titles and domains — zero downloads, zero API keys, and zero network calls.
 - **Calm Dashboard Grid**: Search across workspace names, notes, next actions, tab titles, and URLs; expand/collapse long cards; edit tabs inline; archive or delete.
@@ -67,7 +71,9 @@ When switching between research, debugging, or planning, leaving 25 tabs open cr
 
 ## Quick Start
 
-### Prerequisites
+For Chrome or Brave, [download the extension ZIP](https://github.com/rudraparmar76/WhereWasI/raw/refs/heads/main/wherewasi-0.8.0.zip) and extract it. Open the browser’s Extensions page, enable **Developer mode**, and choose **Load unpacked**. Select the folder containing `manifest.json`.
+
+### Prerequisites for building from source
 - **Node.js 24+** and **npm**
 - **Google Chrome** or **Chromium**
 
@@ -116,10 +122,10 @@ Playwright loads the production `dist/` extension into isolated Chrome profiles 
 2. Package the `dist/` directory (containing `manifest.json`, `icons/`, and bundled assets) into a `.zip` archive for the Chrome Web Store Developer Dashboard:
    ```sh
    # PowerShell (Windows)
-   Compress-Archive -Path dist\* -DestinationPath wherewasi-0.7.0.zip -Force
+   Compress-Archive -Path dist\* -DestinationPath wherewasi-0.8.0.zip -Force
 
    # bash / macOS / Linux
-   cd dist && zip -r ../wherewasi-0.7.0.zip .
+   cd dist && zip -r ../wherewasi-0.8.0.zip .
    ```
 3. Reference [PRIVACY.md](PRIVACY.md) for Chrome Web Store privacy disclosures and permission justifications.
 
@@ -135,6 +141,7 @@ Playwright loads the production `dist/` extension into isolated Chrome profiles 
 
 <p align="center">
   <a href="https://www.youtube.com/watch?v=TYyZzh8YhnU"><strong>▶ Watch the product demo on YouTube</strong></a>
+  · <a href="https://github.com/rudraparmar76/WhereWasI/raw/refs/heads/main/marketing/WhereWasI-Promo.mp4">Download the original MP4</a>
 </p>
 
 ---

@@ -9,5 +9,6 @@ export function readLibrary() {
     tabs: await db.tabs.toArray(),
     later: await db.later.orderBy('savedAt').reverse().toArray(),
     domains: await preferences(),
+    rewindEnabled: !(await db.settings.get('preferences'))?.rewindDisabled,
   }))
 }

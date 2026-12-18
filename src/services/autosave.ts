@@ -13,6 +13,8 @@ import { db } from '../storage/database'
 import { allowedUrl } from '../domain/urlPolicy'
 import type { SavedTab } from '../domain/types'
 import { preferences } from './settings'
+import { updateRewind } from '../domain/rewind'
+import { appendSavedTab } from './workspaces'
 
 interface Session {
   workspaceId: string
@@ -68,12 +70,12 @@ async function synchronize(windowId: number, rememberRemoval = true) {
   if (!session || closing.has(windowId)) return
   const snapshot = await readWindowSnapshot(windowId)
   if (!snapshot || closing.has(windowId)) return
-  const { urls, excluded } = snapshot
+  const { urls, activeUrl } = snapshot
   const finished = session.finishedReading ?? []
   const stillOpen = finished.filter((url) => urls.has(url))
   for (const url of stillOpen) urls.delete(url)
   let removed: SavedTab | undefined
-  await db.transaction('rw', db.tabs, db.workspaces, db.later, async () => {
+  await db.transaction('rw', db.tabs, db.workspaces, db.later, db.settings, async () => {
     const workspace = await db.workspaces.get(session.workspaceId)
     if (workspace?.status !== 'active' || closing.has(windowId)) return
     const previous = await db.tabs
@@ -81,6 +83,11 @@ async function synchronize(windowId: number, rememberRemoval = true) {
       .equals(session.workspaceId)
       .sortBy('position')
     const reading = await db.later.where('workspaceId').equals(session.workspaceId).toArray()
+    const settings = await db.settings.get('preferences')
+    const excluded = settings?.excludedDomains ?? []
+    for (const url of urls.keys()) {
+      if (!allowedUrl(url, excluded)) urls.delete(url)
+    }
     if (closing.has(windowId)) return
     for (const item of reading) {
       if (item.readingOnly) urls.delete(item.url)
@@ -95,16 +102,28 @@ async function synchronize(windowId: number, rememberRemoval = true) {
       position,
       capturedAt: byUrl.get(url)?.capturedAt ?? now,
     }))
+    const lastFocusedTabId = next.find((tab) => tab.url === activeUrl)?.id ??
+      next.find((tab) => tab.id === workspace.lastFocusedTabId)?.id
     if (
       next.length === previous.length &&
       next.every((t, i) => t.url === previous[i].url && t.title === previous[i].title)
-    )
+    ) {
+      if (workspace.lastFocusedTabId !== lastFocusedTabId)
+        await db.workspaces.update(workspace.id, { lastFocusedTabId })
       return
-    removed = previous.find((tab) => !urls.has(tab.url) && allowedUrl(tab.url, excluded))
-    const retained = new Set(next.map((t) => t.id))
-    await db.tabs.bulkDelete(previous.filter((t) => !retained.has(t.id)).map((t) => t.id))
+    }
+    const lost = previous.filter((tab) => !urls.has(tab.url))
+    const unavailable = new Set([...urls.keys(), ...finished])
+    for (const item of reading) {
+      if (item.readingOnly) unavailable.add(item.url)
+    }
+    const eligible = lost.filter((tab) => !unavailable.has(tab.url) && allowedUrl(tab.url, excluded))
+    removed = eligible[0]
+    const rewind = settings?.rewindDisabled ? [] :
+      updateRewind(workspace.rewind ?? [], eligible, unavailable, excluded, now)
+    await db.tabs.bulkDelete(lost.map((tab) => tab.id))
     await db.tabs.bulkPut(next)
-    await db.workspaces.update(session.workspaceId, { updatedAt: now })
+    await db.workspaces.update(session.workspaceId, { updatedAt: now, lastFocusedTabId, rewind })
   })
   if (stillOpen.length !== finished.length || (removed && rememberRemoval)) {
     session.finishedReading = stillOpen
@@ -148,12 +167,31 @@ export async function undoRemoval(workspaceId: string) {
   const session = sessionForWorkspace(workspaceId)
   const url = session?.undo && allowedUrl(session.undo, await preferences())
   if (!session || !url) throw new Error('No eligible tab to restore.')
-  const tabs = await chrome.tabs.query({ windowId: session.windowId })
-  if (!tabs.some((t) => (t.pendingUrl || t.url) === url.href)) {
-    await chrome.tabs.create({ windowId: session.windowId, url: url.href })
+  await recoverTab(session, url.href)
+}
+
+export async function restoreRewind(workspaceId: string, url: string) {
+  const session = sessionForWorkspace(workspaceId)
+  if (!session) {
+    await appendSavedTab(workspaceId, url, true)
+    return 'Added to the workspace for your next resume.'
   }
-  delete session.undo
-  await chrome.storage.session.set({ [key(workspaceId)]: session })
+  const workspace = await db.workspaces.get(workspaceId)
+  if (!workspace?.rewind?.some((page) => page.url === url) || !allowedUrl(url, await preferences()))
+    throw new Error('This page is no longer available in Rewind.')
+  await recoverTab(session, url)
+  return 'Restored in the workspace window.'
+}
+
+async function recoverTab(session: Session, url: string) {
+  const tabs = await chrome.tabs.query({ windowId: session.windowId })
+  if (!tabs.some((t) => (t.pendingUrl || t.url) === url)) {
+    await chrome.tabs.create({ windowId: session.windowId, url })
+  }
+  if (session.undo === url) {
+    delete session.undo
+    await chrome.storage.session.set({ [key(session.workspaceId)]: session })
+  }
   await synchronize(session.windowId, false)
 }
 
@@ -227,6 +265,9 @@ export function installTracking() {
   })
   chrome.tabs.onUpdated.addListener((_id, info, tab) => {
     if (info.url || info.title || info.status === 'complete') changed(tab.windowId)
+  })
+  chrome.tabs.onActivated.addListener(({ windowId }) => {
+    if (sessions.has(windowId)) changed(windowId)
   })
   chrome.tabs.onMoved.addListener((_id, info) => changed(info.windowId))
   chrome.tabs.onAttached.addListener((id, info) => {

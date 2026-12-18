@@ -6,6 +6,7 @@ export type FreezeFields = Pick<Workspace, 'name' | 'description' | 'nextAction'
 export type CloseCandidate = { id: number; url: string }
 
 export type Request =
+  | { kind: 'restoreRewind'; workspaceId: string; url: string }
   | { kind: 'finishReading'; itemId: string; workspaceId?: string }
   | { kind: 'setDraftCapture'; enabled: boolean }
   | { kind: 'eraseDrafts' | 'clearAll' }
@@ -13,11 +14,12 @@ export type Request =
   | { kind: 'discardDraft' | 'resumeDraft'; draftId: string }
   | { kind: 'promoteDraft'; draftId: string; name: string; nextAction: string; urls: string[] }
   | { kind: 'pause' | 'undo'; workspaceId: string }
-  | { kind: 'freeze'; windowId: number; fields: FreezeFields; close: boolean }
+  | { kind: 'freeze'; windowId: number; fields: FreezeFields; close: boolean; selection?: CloseCandidate[] }
   | { kind: 'resume'; workspaceId: string; windowId?: number }
   | { kind: 'closeSaved'; workspaceId: string; windowId: number; candidates: CloseCandidate[] }
 
 export interface Results {
+  restoreRewind: string
   finishReading: void
   setDraftCapture: void
   eraseDrafts: void
@@ -40,6 +42,8 @@ function isRecord(value: unknown): value is Record<string, unknown> {
 export function isRequest(value: unknown): value is Request {
   if (!isRecord(value)) return false
   switch (value.kind) {
+    case 'restoreRewind':
+      return typeof value.workspaceId === 'string' && typeof value.url === 'string'
     case 'finishReading':
       return (
         typeof value.itemId === 'string' &&
@@ -66,6 +70,11 @@ export function isRequest(value: unknown): value is Request {
     case 'freeze':
       return (
         Number.isInteger(value.windowId) &&
+        (value.selection === undefined ||
+          (Array.isArray(value.selection) &&
+            value.selection.every(
+              (tab) => isRecord(tab) && Number.isInteger(tab.id) && typeof tab.url === 'string',
+            ))) &&
         typeof value.close === 'boolean' &&
         isRecord(value.fields) &&
         typeof value.fields.name === 'string' &&

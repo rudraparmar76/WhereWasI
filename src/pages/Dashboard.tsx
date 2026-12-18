@@ -35,7 +35,8 @@ export function Dashboard() {
         }}
       />
     )
-  else if (section === 'Settings') content = <Settings domains={library.domains} action={action} />
+  else if (section === 'Settings')
+    content = <Settings domains={library.domains} rewindEnabled={library.rewindEnabled} action={action} />
   else if (section === 'Read later')
     content = (
       <div className="reading">
@@ -63,6 +64,7 @@ export function Dashboard() {
               library={library}
               action={action}
               destination={destination}
+              query={query}
             />
           ))
         ) : (
@@ -140,7 +142,7 @@ export function Dashboard() {
               placeholder={
                 section === 'Read later'
                   ? 'Search reading links…'
-                  : 'Search names, notes, and tabs…'
+                  : 'Search workspaces, tabs, and closed pages…'
               }
               value={query}
               onChange={(e) => setQuery(e.target.value)}

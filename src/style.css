@@ -27,6 +27,30 @@ small,.metadata,.url{font-size:.85rem;color:#52665a}.metadata{margin:18px 0 10px
 .reminder{max-width:560px;margin:clamp(24px,12vh,150px) auto;padding:32px}.reminder h1{font-size:2.4rem}.reminder .next{font-size:1.25rem;padding:14px}
 
 .toolbar-popup{gap:14px}
+.popup-heading { display:flex; gap:8px; align-items:center; justify-content:space-between; flex-wrap:wrap }
+.popup-heading button { padding:6px 9px; font-size:.83rem; margin-left:auto }
+.toolbar-popup .popup-heading h1 { font-size:1.85rem }
+@media(max-width:370px) {
+  .toolbar-popup .brand { font-size:1.23rem; gap:6px }
+  .toolbar-popup .popup-coffee { font-size:.76rem; padding:6px }
+  .toolbar-popup .popup-heading h1 { font-size:1.55rem }
+}
+.tab-picker summary { color:#215e4c; font-weight:600; padding-block:4px }
+.tab-picker .actions { margin:8px 0; gap:5px }
+.tab-picker button { padding:5px 9px; font-size:.85rem; overflow-wrap:anywhere; max-width:100% }
+.tab-picker button[aria-pressed=true] { background:#215e4c; color:white }
+.page-options { max-height:180px; overflow:auto; padding:4px; background:#fffef9; border-radius:6px }
+.page-options label { padding:6px 3px; gap:8px; font-size:.9rem; overflow-wrap:anywhere }
+.page-options label:hover { background:#f2f5eb }
+.page-options small { margin-top:2px; font-size:.77rem }
+.last-tab { margin-top:12px; color:#52665a; font-size:.87rem; white-space:nowrap; text-overflow:ellipsis; overflow:hidden }
+.rewind summary { color:#215e4c; font-weight:600 }
+.rewind > small { margin-top:8px }
+.rewind .tab-list { max-height:290px; overflow:auto; padding:4px }
+.rewind li div { min-width:0 }
+.rewind strong { display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; overflow:hidden; font-weight:550 }
+.rewind li small { margin-top:3px; font-size:.78rem }
+.rewind button { flex:none; font-size:.85rem; padding:6px 9px }
 .popup-context{min-width:0;display:grid;gap:6px}
 .popup-context h1{font-size:1.85rem;overflow-wrap:anywhere}
 .popup-context .next{margin:4px 0}

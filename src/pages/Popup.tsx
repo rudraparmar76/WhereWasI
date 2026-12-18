@@ -62,6 +62,19 @@ export function Popup() {
     <main className="compact toolbar-popup">
       <header>
         <Brand />
+        <a
+          className="coffee-link popup-coffee"
+          href={BUY_ME_A_COFFEE_URL}
+          target="_blank"
+          rel="noreferrer"
+        >
+          ☕ Buy me a coffee
+        </a>
+      </header>
+      <div className="popup-heading">
+        {showWorkspace
+          ? <small>{active ? 'Current workspace' : 'Last resumed here'}</small>
+          : <h1>{later ? 'Save for later' : 'Freeze a task'}</h1>}
         <button
           onClick={() =>
             void action.act(async () => {
@@ -71,11 +84,10 @@ export function Popup() {
         >
           Open dashboard ↗
         </button>
-      </header>
+      </div>
       <DraftIndicator windowId={currentId} action={action} />
       {showWorkspace ? (
         <section className="popup-context" aria-label="Workspace in this window">
-          <small>{active ? 'Current workspace' : 'Last resumed here'}</small>
           <h1>{workspace.name}</h1>
           {workspace.nextAction && (
             <div className="next">
@@ -99,7 +111,6 @@ export function Popup() {
         </section>
       ) : (
         <>
-          <h1>{later ? 'Save for later' : 'Freeze a task'}</h1>
           {later ? (
             <LaterForm
               currentWorkspaceId={workspace?.id}
@@ -133,14 +144,6 @@ export function Popup() {
           <button onClick={() => setView('freeze')}>Freeze a new task</button>
         )}
       </div>
-      <a
-        className="coffee-link popup-coffee"
-        href={BUY_ME_A_COFFEE_URL}
-        target="_blank"
-        rel="noreferrer"
-      >
-        ☕ Buy me a coffee
-      </a>
       {action.feedback}
     </main>
   )

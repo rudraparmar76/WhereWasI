@@ -14,13 +14,17 @@ function matchingLinks(url: string, workspaceId?: string) {
 
 // Call inside the same transaction as the reading entry so auto-save sees the move atomically.
 async function removeWorkingUrl(workspaceId: string, url: string) {
-  if (!(await db.workspaces.get(workspaceId))) throw new Error('This workspace was deleted.')
+  const workspace = await db.workspaces.get(workspaceId)
+  if (!workspace) throw new Error('This workspace was deleted.')
   await db.tabs
     .where('workspaceId')
     .equals(workspaceId)
     .and((tab) => tab.url === url)
     .delete()
-  await db.workspaces.update(workspaceId, { updatedAt: Date.now() })
+  await db.workspaces.update(workspaceId, {
+    updatedAt: Date.now(),
+    rewind: workspace.rewind?.filter((page) => page.url !== url),
+  })
 }
 
 async function storeReadingLink(item: Later) {

@@ -40,6 +40,7 @@ export function filterLibrary(
         workspace.name,
         workspace.description,
         workspace.nextAction,
+        ...(workspace.rewind ?? []).flatMap((page) => [page.title, page.url]),
         ...(tabFields.get(workspace.id) ?? []),
       ])
     )

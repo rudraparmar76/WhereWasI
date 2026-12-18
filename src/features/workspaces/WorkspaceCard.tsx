@@ -9,6 +9,7 @@ import { useAction } from '../../shared/useAction'
 import { reopen } from '../resume/reopen'
 import { Context } from './Context'
 import { WorkspaceEditor } from './WorkspaceEditor'
+import { Rewind } from './Rewind'
 import { LaterRow } from '../reading/LaterRow'
 
 export function WorkspaceCard({
@@ -16,11 +17,13 @@ export function WorkspaceCard({
   library,
   action,
   destination,
+  query,
 }: {
   workspace: Workspace
   library: ReturnType<typeof useLibrary>
   action: ReturnType<typeof useAction>
   destination: string
+  query: string
 }) {
   const [editing, setEditing] = useState(false)
   const [expanded, setExpanded] = useState(false)
@@ -29,6 +32,7 @@ export function WorkspaceCard({
     .filter((tab) => tab.workspaceId === workspace.id)
     .sort((a, b) => a.position - b.position)
   const later = library.later.filter((item) => item.workspaceId === workspace.id)
+  const lastTab = tabs.find((tab) => tab.id === workspace.lastFocusedTabId)
   return (
     <article className={expanded ? 'card expanded' : 'card'}>
       <div className="card-heading">
@@ -51,6 +55,9 @@ export function WorkspaceCard({
       </div>
       <h2 title={workspace.name}>{workspace.name}</h2>
       <Context workspace={workspace} />
+      {lastTab && tabs.length > 1 && workspace.status === 'frozen' && (
+        <div className="last-tab" title={lastTab.title}>Last viewed · {lastTab.title}</div>
+      )}
       <div className="card-footer">
         <div className="metadata">
           {tabs.length} {tabs.length === 1 ? 'tab' : 'tabs'}
@@ -126,6 +133,7 @@ export function WorkspaceCard({
             </details>
           )
         )}
+        <Rewind workspace={workspace} action={action} query={query} />
         {later.length > 0 && (
           <details className="editor">
             <summary>Read later · {later.length}</summary>

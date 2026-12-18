@@ -10,6 +10,7 @@ export function useLibrary() {
     tabs: [] as SavedTab[],
     later: [] as Later[],
     domains: [] as string[],
+    rewindEnabled: true,
   })
   const [error, setError] = useState('')
   useEffect(() => {
