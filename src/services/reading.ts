@@ -2,6 +2,8 @@ import type { Later } from '../domain/types'
 import { db } from '../storage/database'
 import { preferences } from './settings'
 import { tabAllowed } from '../domain/urlPolicy'
+import { deepSettings } from './deepSettings'
+import { measure } from './progress'
 
 function matchingLinks(url: string, workspaceId?: string) {
   return workspaceId
@@ -29,8 +31,11 @@ async function removeWorkingUrl(workspaceId: string, url: string) {
 
 async function storeReadingLink(item: Later) {
   const matches = await matchingLinks(item.url, item.workspaceId).toArray()
+  const working = item.workspaceId ? await db.tabs.where('workspaceId').equals(item.workspaceId)
+    .and((tab) => tab.url === item.url).first() : undefined
   const merged = {
     ...item,
+    progress: item.progress ?? working?.progress ?? matches[0]?.progress,
     tags: [...new Set([...item.tags, ...matches.flatMap((link) => link.tags)])],
   }
   await db.later.put(merged)
@@ -39,6 +44,7 @@ async function storeReadingLink(item: Later) {
 }
 
 export async function saveLater(tab: chrome.tabs.Tab, workspaceId?: string, openOnce = false) {
+  const progress = await measure(tab, await deepSettings())
   await db.transaction('rw', db.later, db.tabs, db.workspaces, db.settings, async () => {
     const url = tabAllowed(tab, await preferences())
     if (!url) throw new Error('This page is excluded or restricted.')
@@ -47,6 +53,7 @@ export async function saveLater(tab: chrome.tabs.Tab, workspaceId?: string, open
       id: existing?.id ?? crypto.randomUUID(),
       url: url.href,
       title: tab.title || existing?.title || url.href,
+      progress,
       workspaceId: workspaceId || undefined,
       readingOnly: workspaceId ? true : undefined,
       nextResumeRequest: workspaceId && openOnce ? crypto.randomUUID() : undefined,

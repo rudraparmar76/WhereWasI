@@ -1,5 +1,6 @@
 import { DRAFT_LIFETIME } from './drafts'
 import { db } from '../storage/database'
+import { removeSiteAccess } from './deepSettings'
 
 export async function clearData() {
   await db.transaction('rw', db.workspaces, db.tabs, db.later, db.settings, db.drafts, async () => {
@@ -12,6 +13,7 @@ export async function clearData() {
     ])
   })
   await chrome.storage.session.clear()
+  await removeSiteAccess()
 }
 
 export async function exportData() {

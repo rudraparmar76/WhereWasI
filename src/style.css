@@ -27,6 +27,13 @@ small,.metadata,.url{font-size:.85rem;color:#52665a}.metadata{margin:18px 0 10px
 .reminder{max-width:560px;margin:clamp(24px,12vh,150px) auto;padding:32px}.reminder h1{font-size:2.4rem}.reminder .next{font-size:1.25rem;padding:14px}
 
 .toolbar-popup{gap:14px}
+.deep-settings .card-heading { margin-bottom:0 }
+.saved-page { width:100%; min-width:0; overflow-wrap:anywhere }
+.progress-meter { display:grid; gap:5px; margin-top:8px; max-width:360px }
+.progress-meter progress { appearance:none; height:5px; width:100%; border:0 }
+.progress-meter progress::-webkit-progress-bar { background:#e4e9de; border-radius:8px }
+.progress-meter progress::-webkit-progress-value { background:#347962; border-radius:8px }
+.progress-meter small { font-size:.79rem; font-variant-numeric:tabular-nums }
 .popup-heading { display:flex; gap:8px; align-items:center; justify-content:space-between; flex-wrap:wrap }
 .popup-heading button { padding:6px 9px; font-size:.83rem; margin-left:auto }
 .toolbar-popup .popup-heading h1 { font-size:1.85rem }

@@ -7,6 +7,7 @@ import { Brand } from '../shared/Brand'
 import { reopen } from '../features/resume/reopen'
 import { Context } from '../features/workspaces/Context'
 import { Rewind } from '../features/workspaces/Rewind'
+import { ProgressMeter } from '../shared/ProgressMeter'
 
 export function Panel() {
   const library = useLibrary()
@@ -91,9 +92,10 @@ export function Panel() {
           <ul className="tab-list">
             {tabs.map((tab) => (
               <li key={tab.id}>
-                <a href={tab.url} target="_blank" rel="noreferrer">
-                  {tab.title}
-                </a>
+                <div className="saved-page">
+                  <a href={tab.url} target="_blank" rel="noreferrer">{tab.title}</a>
+                  <ProgressMeter progress={tab.progress} />
+                </div>
               </li>
             ))}
           </ul>

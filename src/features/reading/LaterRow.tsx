@@ -1,4 +1,5 @@
-import { markReadingDone } from '../../messaging/client'
+import { command, markReadingDone } from '../../messaging/client'
+import { ProgressMeter } from '../../shared/ProgressMeter'
 import type { Workspace, Later } from '../../domain/types'
 import { assignReadingLink, setOpenOnNextResume, setReadStatus } from '../../services/reading'
 import { date } from '../../shared/format'
@@ -17,13 +18,19 @@ export function LaterRow({
   return (
     <article className="later-row">
       <div>
-        <a className="later-title" href={item.url} target="_blank" rel="noreferrer">
+        <a className="later-title" href={item.url} target="_blank" rel="noreferrer"
+          onClick={(event) => {
+            if (event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return
+            event.preventDefault()
+            void action.act(() => command({ kind: 'openReading', itemId: item.id }))
+          }}>
           {item.title}
         </a>
         <small>
           {item.status === 'read' ? 'Read' : 'Unread'} · {date(item.savedAt)}
         </small>
         <span className="url">{item.url}</span>
+        <ProgressMeter progress={item.progress} />
       </div>
       <Assignment
         workspaces={workspaces}

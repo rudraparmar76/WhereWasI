@@ -1,5 +1,6 @@
 import type { Workspace } from '../../domain/types'
 import { command } from '../../messaging/client'
+import { ProgressMeter } from '../../shared/ProgressMeter'
 import { clearRewind } from '../../services/workspaces'
 import type { useAction } from '../../shared/useAction'
 
@@ -24,6 +25,7 @@ export function Rewind({ workspace, action, query = '' }: {
           <li key={page.url}>
             <div title={page.url}>
               <strong>{page.title}</strong>
+              <ProgressMeter progress={page.progress} />
               <small>{new URL(page.url).hostname} · {new Date(page.removedAt).toLocaleString(
                 undefined, { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' },
               )}</small>

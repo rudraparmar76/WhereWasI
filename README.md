@@ -9,8 +9,8 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/rudraparmar76/WhereWasI/raw/refs/heads/main/wherewasi-0.8.0.zip">
-    <img src="https://img.shields.io/badge/Download-v0.8.0-blue?style=for-the-badge" alt="Download WhereWasI 0.8.0" />
+  <a href="https://github.com/rudraparmar76/WhereWasI/raw/refs/heads/main/wherewasi-0.9.0.zip">
+    <img src="https://img.shields.io/badge/Download-v0.9.0-blue?style=for-the-badge" alt="Download WhereWasI 0.9.0" />
   </a>
   <a href="https://github.com/rudraparmar76/WhereWasI/releases">
     <img src="https://img.shields.io/github/downloads/rudraparmar76/WhereWasI/total?style=for-the-badge&color=success" alt="Downloads" />
@@ -38,7 +38,7 @@
     Available on
     <a href="https://microsoftedge.microsoft.com/addons/detail/hpbkflghglgbmpfimdnnpfdebjobcebd">Microsoft Edge</a>
     •
-    <a href="https://github.com/rudraparmar76/WhereWasI/raw/refs/heads/main/wherewasi-0.8.0.zip">Chrome via manual installation</a>
+    <a href="https://github.com/rudraparmar76/WhereWasI/raw/refs/heads/main/wherewasi-0.9.0.zip">Chrome via manual installation</a>
   </strong>
 </p>
 
@@ -53,6 +53,8 @@ When switching between research, debugging, or planning, leaving 25 tabs open cr
 ---
 
 ## Features
+
+- **Deep Resume** remembers your reading position, YouTube timestamp and playback speed on sites you approve. See progress in **View tabs**, the side panel, **Rewind** and **Read later**.
 
 - **Smart Freeze** groups related pages by shared title words, site, or repository. Pick a group and adjust its pages before saving. Duplicate URLs count once.
 - **Last viewed** takes you back to the last working tab while keeping your original tab order. If you set a next action, choose **Continue to task** to jump there.
@@ -71,7 +73,15 @@ When switching between research, debugging, or planning, leaving 25 tabs open cr
 
 ## Quick Start
 
-For Chrome or Brave, [download the extension ZIP](https://github.com/rudraparmar76/WhereWasI/raw/refs/heads/main/wherewasi-0.8.0.zip) and extract it. Open the browser’s Extensions page, enable **Developer mode**, and choose **Load unpacked**. Select the folder containing `manifest.json`.
+For Chrome or Brave, [download the extension ZIP](https://github.com/rudraparmar76/WhereWasI/raw/refs/heads/main/wherewasi-0.9.0.zip) and extract it. Open the browser’s Extensions page, enable **Developer mode**, and choose **Load unpacked**. Select the folder containing `manifest.json`.
+
+### Try Deep Resume
+
+1. Go to **Dashboard → Settings → Deep Resume**. Select **Allow YouTube**, enter a website and click **Allow site**, or choose **Allow all sites**. Approve the browser prompt. Access starts off.
+2. Scroll through an approved article or pause a regular YouTube video. Freeze the workspace, close its saved tabs, then choose **Resume**. Videos resume paused by default. The browser may limit optional autoplay.
+3. Expand **View tabs** to see progress. While you work in an auto-saving window, positions update after scrolling, on tab switches, when playback pauses and about every five seconds during playback. Rewind and Read later carry the saved position with the page.
+
+Scroll restoration tracks the main document. A page that changes size may return to the same fraction of its scroll range. Infinite feeds, nested scroll panes, live streams, ads and restricted pages can limit restoration. A sudden shutdown can lose the most recent changes.
 
 ### Prerequisites for building from source
 - **Node.js 24+** and **npm**
@@ -122,10 +132,10 @@ Playwright loads the production `dist/` extension into isolated Chrome profiles 
 2. Package the `dist/` directory (containing `manifest.json`, `icons/`, and bundled assets) into a `.zip` archive for the Chrome Web Store Developer Dashboard:
    ```sh
    # PowerShell (Windows)
-   Compress-Archive -Path dist\* -DestinationPath wherewasi-0.8.0.zip -Force
+   Compress-Archive -Path dist\* -DestinationPath wherewasi-0.9.0.zip -Force
 
    # bash / macOS / Linux
-   cd dist && zip -r ../wherewasi-0.8.0.zip .
+   cd dist && zip -r ../wherewasi-0.9.0.zip .
    ```
 3. Reference [PRIVACY.md](PRIVACY.md) for Chrome Web Store privacy disclosures and permission justifications.
 

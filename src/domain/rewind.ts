@@ -9,7 +9,7 @@ export function updateRewind(
   now: number,
 ) {
   const candidates = [
-    ...removed.map(({ url, title }) => ({ url, title, removedAt: now })),
+    ...removed.map(({ url, title, progress }) => ({ url, title, progress, removedAt: now })),
     ...history,
   ]
   const seen = new Set(working)

@@ -1,4 +1,5 @@
 import { ShortcutSetting } from './ShortcutSetting'
+import { DeepResumeSettings } from './DeepResumeSettings'
 import { DraftSettings } from '../drafts/DraftSettings'
 import { command } from '../../messaging/client'
 import { useState } from 'react'
@@ -19,6 +20,7 @@ export function Settings({
   const [confirm, setConfirm] = useState(false)
   return (
     <div className="settings">
+      <DeepResumeSettings action={action} />
       <DraftSettings action={action} />
       <section className="card stack">
         <h2>Workspace Rewind</h2>
@@ -48,6 +50,7 @@ export function Settings({
             e.preventDefault()
             void action.act(async () => {
               await addExclusion(domain)
+              await command({ kind: 'refreshProgress' })
               setDomain('')
               return 'Exclusion saved.'
             })

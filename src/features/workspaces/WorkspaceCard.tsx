@@ -10,6 +10,7 @@ import { reopen } from '../resume/reopen'
 import { Context } from './Context'
 import { WorkspaceEditor } from './WorkspaceEditor'
 import { Rewind } from './Rewind'
+import { ProgressMeter } from '../../shared/ProgressMeter'
 import { LaterRow } from '../reading/LaterRow'
 
 export function WorkspaceCard({
@@ -124,9 +125,10 @@ export function WorkspaceCard({
               <ul className="tab-list">
                 {tabs.map((tab) => (
                   <li key={tab.id}>
-                    <a href={tab.url} target="_blank" rel="noreferrer">
-                      {tab.title}
-                    </a>
+                    <div className="saved-page">
+                      <a href={tab.url} target="_blank" rel="noreferrer">{tab.title}</a>
+                      <ProgressMeter progress={tab.progress} />
+                    </div>
                   </li>
                 ))}
               </ul>

@@ -7,8 +7,13 @@ export async function addExclusion(input: string) {
   const domain = input.trim().toLowerCase().replace(/\.$/, '')
   if (!/^[a-z0-9-]+(?:\.[a-z0-9-]+)*$/.test(domain))
     throw new Error('Enter a hostname like example.com.')
-  await db.transaction('rw', db.settings, db.workspaces, async () => {
+  await db.transaction('rw', db.settings, db.workspaces, db.tabs, db.later, async () => {
     const domains = await preferences()
+    function clearExcluded(page: { url: string; progress?: unknown }) {
+      if (!allowedUrl(page.url, [domain])) delete page.progress
+    }
+    await db.tabs.toCollection().modify(clearExcluded)
+    await db.later.toCollection().modify(clearExcluded)
     await db.workspaces.toCollection().modify((workspace) => {
       if (workspace.rewind)
         workspace.rewind = workspace.rewind.filter((page) => allowedUrl(page.url, [domain]))

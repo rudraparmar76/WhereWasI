@@ -2,10 +2,26 @@ import { expect, test } from '@playwright/test'
 import { filterLibrary } from '../src/domain/search'
 import { cleanTabTitle, extractHost, suggestContextLocally, suggestGroups } from '../src/domain/suggest'
 import { updateRewind } from '../src/domain/rewind'
+import { checkedProgress, defaults, isVideoPage } from '../src/domain/progress'
 import { suggestWorkspaceName } from '../src/domain/title'
 import { allowedUrl } from '../src/domain/urlPolicy'
 import type { Workspace, SavedTab } from '../src/domain/types'
 import { isRequest } from '../src/messaging/protocol'
+
+test('Deep Resume accepts only supported media and numeric progress', () => {
+  const youtube = new URL('https://www.youtube.com/watch?v=example')
+  const article = new URL('https://example.test/guide')
+  expect(isVideoPage(new URL('https://www.youtube.com.example.test/watch?v=x'))).toBe(false)
+  const video = { seconds: 60, duration: 150, rate: 1.25, private: 'discard' }
+  expect(checkedProgress({ video }, article, defaults)).toBeUndefined()
+  expect(checkedProgress({ video }, youtube, { ...defaults, video: false })).toBeUndefined()
+  expect(checkedProgress({ video }, youtube, { ...defaults, speed: false })?.video)
+    .toEqual({ seconds: 60, duration: 150 })
+  expect(checkedProgress({ video: { ...video, duration: Infinity } }, youtube, defaults)).toBeUndefined()
+  const scroll = { x: 0, y: 300, maxX: 0, maxY: 1000 }
+  expect(checkedProgress({ scroll }, article, defaults)?.scroll).toEqual(scroll)
+  expect(checkedProgress({ scroll: { ...scroll, y: 1500 } }, article, defaults)).toBeUndefined()
+})
 
 test('topic suggestions span sites and ignore duplicates and singletons', () => {
   const pages = [

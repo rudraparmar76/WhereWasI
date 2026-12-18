@@ -1,4 +1,5 @@
 import { clearData } from '../services/data'
+import { installProgress, openReading, refreshProgress } from './deepResume'
 import {
   discardDraft,
   eraseDrafts,
@@ -23,11 +24,16 @@ import { resume } from '../services/resume'
 import { errorText } from '../shared/format'
 
 installTracking()
+installProgress()
 chrome.runtime.onStartup.addListener(() => {})
 chrome.runtime.onInstalled.addListener(() => {})
 
 async function dispatch(message: Request) {
   switch (message.kind) {
+    case 'openReading':
+      return openReading(message.itemId)
+    case 'refreshProgress':
+      return refreshProgress()
     case 'restoreRewind':
       return restoreRewind(message.workspaceId, message.url)
     case 'finishReading':

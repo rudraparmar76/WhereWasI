@@ -1,6 +1,6 @@
 # WhereWasI Privacy Policy
 
-**Effective Date:** November 28, 2026
+**Applies to version 0.9.0**
 
 WhereWasI is a **100% local-first** Chrome extension. Your browsing tasks, saved tabs, notes, and reading links belong solely to you and never leave your browser profile.
 
@@ -10,8 +10,14 @@ WhereWasI is a **100% local-first** Chrome extension. Your browsing tasks, saved
 - All workspaces, saved tab metadata (`title`, `url`, `position`, timestamps), reading links, drafts, and domain exclusions are stored locally in your browser's **IndexedDB** (`wherewasi`) and temporary **Chrome session storage**.
 - WhereWasI operates **zero backend servers**, **zero analytics**, and **zero third-party tracking**.
 
-## What WhereWasI Never Accesses
-- Page body content, passwords, cookies, authentication tokens, or live form inputs.
+## Deep Resume
+
+Deep Resume is off until you grant website access. You can approve an individual website, YouTube, or all HTTP and HTTPS sites. The extension uses the browser's scripting API on eligible pages you save or resume and in auto-saving workspace windows. It measures the main document's scroll offsets and scrollable dimensions. On YouTube watch pages it checks the player state and records playback time, duration and optionally speed.
+
+These measurements and their save time are stored locally with the corresponding tab or reading link. They can follow the page into Rewind and are included in a JSON export. Revoking access stops future capture and restoration for that site. **Clear saved progress** removes existing checkpoints. Adding a domain exclusion removes its checkpoints. **Delete all data** also revokes optional website access.
+
+## What WhereWasI Never Collects
+- Article text, passwords, cookies, authentication tokens, or live form inputs.
 - Incognito / private browsing windows (`incognito: "not_allowed"` in `manifest.json`).
 - Browser history outside explicitly frozen, auto-saved, or opted-in draft windows.
 - Excluded domains configured in **Settings**, plus URLs with inline credentials or recognized authentication parameters.

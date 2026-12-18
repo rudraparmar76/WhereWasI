@@ -101,6 +101,7 @@ async function synchronize(windowId: number, rememberRemoval = true) {
       title: !title || title === url ? byUrl.get(url)?.title || url : title,
       position,
       capturedAt: byUrl.get(url)?.capturedAt ?? now,
+      progress: byUrl.get(url)?.progress ?? workspace.rewind?.find((page) => page.url === url)?.progress,
     }))
     const lastFocusedTabId = next.find((tab) => tab.url === activeUrl)?.id ??
       next.find((tab) => tab.id === workspace.lastFocusedTabId)?.id

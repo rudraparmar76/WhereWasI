@@ -64,20 +64,22 @@ export async function appendSavedTab(workspaceId: string, input: string, fromRew
     if (tabs.some((tab) => tab.url === url.href))
       throw new Error('This URL is already saved in the workspace.')
     // Explicitly adding a working tab makes a previous Read later move reversible.
-    await db.later
+    const reading = db.later
       .where('workspaceId')
       .equals(workspaceId)
       .and((item) => item.url === url.href)
-      .modify((item) => {
-        delete item.readingOnly
-        delete item.nextResumeRequest
-      })
+    const previous = await reading.first()
+    await reading.modify((item) => {
+      delete item.readingOnly
+      delete item.nextResumeRequest
+    })
     const now = Date.now()
     await db.tabs.add({
       id: crypto.randomUUID(),
       workspaceId,
       url: url.href,
       title: page?.title || url.hostname,
+      progress: page?.progress ?? previous?.progress,
       position: (tabs.at(-1)?.position ?? -1) + 1,
       capturedAt: now,
     })

@@ -3,6 +3,8 @@ import type { CloseCandidate } from '../messaging/protocol'
 import { db } from '../storage/database'
 import { preferences } from './settings'
 import { tabAllowed } from '../domain/urlPolicy'
+import { deepSettings } from './deepSettings'
+import { measure } from './progress'
 
 export async function capture(windowId: number) {
   if (!(await chrome.permissions.contains({ permissions: ['tabs'] })))
@@ -52,14 +54,16 @@ export async function freeze(
   const last = selected.find((tab) => tab.active) ??
     selected.reduce((a, b) => (b.lastAccessed ?? 0) > (a.lastAccessed ?? 0) ? b : a)
   const activeUrl = last.pendingUrl || last.url
-  const savedTabs = unique.map((tab, position) => ({
+  const settings = await deepSettings()
+  const savedTabs = await Promise.all(unique.map(async (tab, position) => ({
     id: crypto.randomUUID(),
     workspaceId: workspace.id,
     url: tab.pendingUrl || tab.url!,
     title: tab.title || tab.pendingUrl || tab.url!,
     position,
     capturedAt: now,
-  }))
+    progress: await measure((tab.pendingUrl || tab.url) === activeUrl ? last : tab, settings),
+  })))
   workspace.lastFocusedTabId = savedTabs.find((tab) => tab.url === activeUrl)?.id
   await db.transaction('rw', db.workspaces, db.tabs, async () => {
     await db.workspaces.add(workspace)
