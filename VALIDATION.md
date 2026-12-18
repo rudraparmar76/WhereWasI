@@ -1,3 +1,19 @@
+# WhereWasI 0.10.0 Smart Onboarding
+
+The production build and all 35 Playwright tests passed on Windows. The upgrade test used the 0.9.0 unpacked build and compared exports before and after upgrading. The ZIP was extracted, compared with all 32 production files, and loaded in a clean Chromium profile.
+
+The onboarding tests cover first install, restart, skipping setup, closing the tab, dismissing the reminder across dashboards, declining access, invalid sites, all-site access, selected websites, the YouTube shortcut, defaults, article restoration and an unavailable local database. Seven onboarding tests also passed in Chrome, Edge and Brave before the storage error and retry case was added. Storage failure and retry were verified in Chromium.
+
+Permission tests simulate a decline at the browser API and use preapproved sites for acceptance. Chromium and Brave switch back to the production manifest before testing access and revocation. Chrome and Edge use temporary fixed test grants for positive cases. The distribution uses optional host permissions only.
+
+## Manual browser permission check
+
+1. Load the extracted ZIP in a new browser profile. Keep your everyday installation in place. The welcome tab should appear once.
+2. Click **Enable Deep Resume on all sites** and decline the browser prompt. The dashboard should open with Deep Resume off. Reopen the dashboard and check that the reminder stays hidden.
+3. In a second fresh profile, approve the same prompt. Check **Settings → Deep Resume** for **All sites**, with reading position, YouTube time and speed enabled and autoplay off.
+4. Scroll partway through an article and pause a YouTube watch page. Freeze the workspace, close its saved tabs, and resume it. The article should return to the saved position and the video should resume paused near the saved time.
+5. In a third fresh profile, choose **Choose specific websites** and approve one hostname. Repeat with articles on that site and another site. Only the approved site should restore progress. Restart the browser and check that setup does not open again.
+
 # WhereWasI 0.7.0 dashboard card grid & on-device context suggestions validation
 
 On November 28, 2026:

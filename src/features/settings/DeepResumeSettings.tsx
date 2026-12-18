@@ -1,9 +1,10 @@
 import { useEffect, useState } from 'react'
-import { defaults, originPattern, webOrigins } from '../../domain/progress'
+import { defaults } from '../../domain/progress'
 import type { ResumeOptions } from '../../domain/types'
-import { allowedUrl } from '../../domain/urlPolicy'
+import { SitePicker } from './SitePicker'
+import { useSiteAccess } from '../../shared/useSiteAccess'
 import { command } from '../../messaging/client'
-import { clearProgress, deepSettings, removeSiteAccess, saveOptions } from '../../services/deepSettings'
+import { clearProgress, deepSettings, dismissResumeHint, removeSiteAccess, saveOptions } from '../../services/deepSettings'
 import type { useAction } from '../../shared/useAction'
 
 const controls = [
@@ -13,46 +14,16 @@ const controls = [
   ['autoplay', 'Play resumed videos automatically'],
 ] as const
 
-export function DeepResumeSettings({ action }: { action: ReturnType<typeof useAction> }) {
-  const [site, setSite] = useState('')
-  const [origins, setOrigins] = useState<string[]>([])
+export function DeepResumeSettings({ action, domains }: { action: ReturnType<typeof useAction>, domains: string[] }) {
+  const { origins = [], all, refresh } = useSiteAccess()
   const [options, setOptions] = useState<ResumeOptions>(defaults)
-  const [excluded, setExcluded] = useState<string[]>([])
-  async function refresh() {
-    const settings = await deepSettings()
-    setOrigins(settings.origins)
-    setOptions(settings.options)
-    setExcluded(settings.excluded)
-  }
   useEffect(() => {
-    void refresh()
-    chrome.permissions.onAdded.addListener(refresh)
-    chrome.permissions.onRemoved.addListener(refresh)
-    return () => {
-      chrome.permissions.onAdded.removeListener(refresh)
-      chrome.permissions.onRemoved.removeListener(refresh)
-    }
+    void deepSettings().then((settings) => setOptions(settings.options))
   }, [])
-  const all = webOrigins.every((origin) => origins.includes(origin))
-  function allow(input?: string) {
-    void action.act(async () => {
-      let requested = webOrigins
-      if (input !== undefined) {
-        const url = allowedUrl(input.includes('://') ? input : 'https://' + input, excluded)
-        if (!url || url.hostname.includes('*')) throw new Error('Enter an eligible website.')
-        requested = [originPattern(url)]
-      }
-      const granted = await chrome.permissions.request({ origins: requested })
-      if (!granted) return 'Site access declined.'
-      setSite('')
-      await refresh()
-      return 'Deep Resume enabled for approved sites.'
-    })
-  }
   function remove(origin?: string) {
     void action.act(async () => {
       await removeSiteAccess(origin ? [origin] : undefined)
-      await refresh()
+      await dismissResumeHint()
       return 'Site access removed.'
     })
   }
@@ -66,26 +37,7 @@ export function DeepResumeSettings({ action }: { action: ReturnType<typeof useAc
       </div>
       <p>Return to your place in articles and YouTube videos. Allow a site to save progress
         locally when you freeze, resume or save a reading link.</p>
-      {!all && (
-        <form className="stack" onSubmit={(event) => {
-          event.preventDefault()
-          allow(site.trim())
-        }}>
-          <label>Website
-            <input value={site} onChange={(event) => setSite(event.target.value)}
-              placeholder="docs.stripe.com" required />
-          </label>
-          <div className="actions">
-            <button className="primary" disabled={action.busy}>Allow site</button>
-            {!origins.includes('https://www.youtube.com/*') && (
-              <button type="button" disabled={action.busy} onClick={() => allow('www.youtube.com')}>
-                Allow YouTube
-              </button>
-            )}
-            <button type="button" disabled={action.busy} onClick={() => allow()}>Allow all sites</button>
-          </div>
-        </form>
-      )}
+      {!all && <SitePicker action={action} origins={origins} excluded={domains} refresh={refresh} showAll />}
       {!!origins.length && <>
         {!all && <ul className="tab-list">
           {origins.map((origin) => (

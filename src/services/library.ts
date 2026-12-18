@@ -1,5 +1,4 @@
 import { db } from '../storage/database'
-import { preferences } from './settings'
 
 export function readLibrary() {
   return db.transaction('r', db.workspaces, db.tabs, db.later, db.settings, async () => ({
@@ -8,7 +7,15 @@ export function readLibrary() {
     ),
     tabs: await db.tabs.toArray(),
     later: await db.later.orderBy('savedAt').reverse().toArray(),
-    domains: await preferences(),
-    rewindEnabled: !(await db.settings.get('preferences'))?.rewindDisabled,
+    ...await libraryPreferences(),
   }))
+}
+
+async function libraryPreferences() {
+  const settings = await db.settings.get('preferences')
+  return {
+    domains: settings?.excludedDomains ?? [],
+    rewindEnabled: !settings?.rewindDisabled,
+    suggestDeepResume: !settings?.deepResumeHintDismissed,
+  }
 }

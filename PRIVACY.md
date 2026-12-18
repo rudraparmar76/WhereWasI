@@ -1,6 +1,6 @@
 # WhereWasI Privacy Policy
 
-**Applies to version 0.9.0**
+**Applies to version 0.10.0**
 
 WhereWasI is a **100% local-first** Chrome extension. Your browsing tasks, saved tabs, notes, and reading links belong solely to you and never leave your browser profile.
 
@@ -11,6 +11,8 @@ WhereWasI is a **100% local-first** Chrome extension. Your browsing tasks, saved
 - WhereWasI operates **zero backend servers**, **zero analytics**, and **zero third-party tracking**.
 
 ## Deep Resume
+
+The first-install welcome page offers optional site access. Closing it or choosing **Maybe later** leaves access off. A local browser storage flag records that setup has run, so upgrades and restarts skip it. The dashboard reminder preference is stored with your other local settings. You can change site access anytime in **Settings → Deep Resume**.
 
 Deep Resume is off until you grant website access. You can approve an individual website, YouTube, or all HTTP and HTTPS sites. The extension uses the browser's scripting API on eligible pages you save or resume and in auto-saving workspace windows. It measures the main document's scroll offsets and scrollable dimensions. On YouTube watch pages it checks the player state and records playback time, duration and optionally speed.
 

@@ -11,6 +11,7 @@ export function useLibrary() {
     later: [] as Later[],
     domains: [] as string[],
     rewindEnabled: true,
+    suggestDeepResume: false,
   })
   const [error, setError] = useState('')
   useEffect(() => {

@@ -1,0 +1,54 @@
+.welcome {
+  font-size: 1rem;
+  width: min(100%, 1040px);
+  min-height: 100vh;
+  margin: auto;
+  padding: clamp(20px, 5vw, 60px) clamp(20px, 5vw, 48px);
+  display: grid;
+  align-content: center;
+  gap: clamp(30px, 6vh, 64px);
+}
+.welcome-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, .95fr);
+  align-items: center;
+  gap: clamp(32px, 7vw, 88px);
+}
+.welcome-setup { display: grid; gap: 18px; grid-template-columns: minmax(0, 1fr); }
+.welcome-setup h1 { font-size: clamp(2.6rem, 5vw, 4rem); line-height: 1.02; letter-spacing: -.035em; text-wrap: balance; }
+.welcome-setup p { font-size: 1.12rem; line-height: 1.55; text-wrap: pretty; }
+.welcome-setup .welcome-detail, .welcome-setup .approved { font-size: .96rem; color: #496155; overflow-wrap: anywhere; }
+.welcome-choices { display: grid; gap: 10px; margin-top: 6px; }
+.welcome button { padding: 12px 16px; }
+.welcome .skip { border: none; background: transparent; justify-self: center; color: #416353; }
+.welcome .skip:hover { text-decoration: underline; }
+.welcome-example {
+  display: grid;
+  gap: 16px;
+  padding: clamp(22px, 3vw, 40px);
+  border-radius: 24px;
+  color: #fffef9;
+  background: #194d40;
+}
+.welcome-example .eyebrow { color: #c4dfc4; }
+.welcome-example h2 { margin-bottom: 10px; font-size: 2rem; }
+.example-page {
+  display: grid;
+  grid-template-columns: 32px 1fr;
+  gap: 14px;
+  align-items: center;
+  color: #1d302c;
+  background: #fffef9;
+  padding: 20px;
+  border-radius: 12px;
+  font-weight: 600;
+}
+.example-page svg { width: 100%; stroke: #215e4c; stroke-width: 1.5; fill: none; stroke-linejoin: round; }
+.example-page small { margin-top: 5px; font-weight: normal; }
+.example-track { grid-column: 1/-1; background: #e4e9de; border-radius: 4px; }
+.example-track span { display: block; height: 6px; border-radius: inherit; background: #347962; }
+@media(max-width: 760px) {
+  .welcome { max-width: 510px; grid-template-columns: minmax(0, 1fr); }
+  .welcome-layout { grid-template-columns: minmax(0, 1fr); gap: 22px; }
+  .example-page { padding: 14px; gap: 10px; grid-template-columns: 24px 1fr; }
+}

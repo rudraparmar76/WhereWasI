@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "WhereWasI",
-  "version": "0.9.0",
+  "version": "0.10.0",
   "description": "Save browser tasks and resume with context.",
   "icons": {
     "16": "icons/icon-16.png",

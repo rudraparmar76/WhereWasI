@@ -1,9 +1,9 @@
 import { useEffect, useState } from 'react'
 import { errorText } from './format'
 
-export function useAction() {
+export function useAction(initialMessage = '') {
   const [busy, setBusy] = useState(false)
-  const [message, setMessage] = useState('')
+  const [message, setMessage] = useState(initialMessage)
   const [error, setError] = useState(false)
 
   useEffect(() => {
@@ -12,11 +12,15 @@ export function useAction() {
     return () => window.clearTimeout(timer)
   }, [message, error])
 
+  function clear() {
+    setMessage('')
+    setError(false)
+  }
+
   async function act(operation: () => Promise<string | void>) {
     if (busy) return
     setBusy(true)
-    setMessage('')
-    setError(false)
+    clear()
     try {
       setMessage((await operation()) || '')
     } catch (error) {
@@ -28,6 +32,7 @@ export function useAction() {
   }
   return {
     busy,
+    clear,
     act,
     feedback: (
       <div className={error ? 'toast error' : 'toast'} hidden={!message}>
@@ -39,10 +44,7 @@ export function useAction() {
             type="button"
             className="toast-close"
             aria-label="Dismiss notification"
-            onClick={() => {
-              setMessage('')
-              setError(false)
-            }}
+            onClick={clear}
           >
             ×
           </button>

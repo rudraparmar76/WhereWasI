@@ -1,6 +1,7 @@
 import { RecentDrafts } from '../features/drafts/RecentDrafts'
 import { sections, filterLibrary, type Section } from '../domain/search'
-import { useState, type ReactNode } from 'react'
+import { useEffect, useState, type ReactNode } from 'react'
+import { ResumeHint } from '../features/resume/ResumeHint'
 import { useLibrary } from '../shared/useLibrary'
 import { useAction } from '../shared/useAction'
 import { Brand, BUY_ME_A_COFFEE_URL } from '../shared/Brand'
@@ -10,9 +11,19 @@ import { LaterRow } from '../features/reading/LaterRow'
 import { WorkspaceCard } from '../features/workspaces/WorkspaceCard'
 import { Settings } from '../features/settings/Settings'
 
+const welcomeMessages: Record<string, string> = {
+  '#enabled': 'Deep Resume is on. Manage site access in Settings.',
+  '#declined': 'Site access declined. Deep Resume stays off.',
+  '#later': 'You can enable Deep Resume anytime in Settings.',
+}
+
 export function Dashboard() {
   const library = useLibrary()
-  const action = useAction()
+  const [welcome] = useState(() => welcomeMessages[location.hash])
+  const action = useAction(welcome)
+  useEffect(() => {
+    if (welcome) history.replaceState(null, '', location.pathname)
+  }, [welcome])
   const [section, setSection] = useState<Section>('All workspaces')
   const [query, setQuery] = useState('')
   const [creating, setCreating] = useState(false)
@@ -122,6 +133,8 @@ export function Dashboard() {
             {creating ? 'Cancel freeze' : '+ Freeze workspace'}
           </button>
         </header>
+        {!welcome && !creating && section === 'All workspaces' && library.suggestDeepResume &&
+          <ResumeHint action={action} />}
         {creating && (
           <section className="card create">
             <FreezeForm

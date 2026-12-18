@@ -20,7 +20,7 @@ export function Settings({
   const [confirm, setConfirm] = useState(false)
   return (
     <div className="settings">
-      <DeepResumeSettings action={action} />
+      <DeepResumeSettings action={action} domains={domains} />
       <DraftSettings action={action} />
       <section className="card stack">
         <h2>Workspace Rewind</h2>

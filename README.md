@@ -9,8 +9,8 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/rudraparmar76/WhereWasI/raw/refs/heads/main/wherewasi-0.9.0.zip">
-    <img src="https://img.shields.io/badge/Download-v0.9.0-blue?style=for-the-badge" alt="Download WhereWasI 0.9.0" />
+  <a href="https://github.com/rudraparmar76/WhereWasI/raw/refs/heads/main/wherewasi-0.10.0.zip">
+    <img src="https://img.shields.io/badge/Download-v0.10.0-blue?style=for-the-badge" alt="Download WhereWasI 0.10.0" />
   </a>
   <a href="https://github.com/rudraparmar76/WhereWasI/releases">
     <img src="https://img.shields.io/github/downloads/rudraparmar76/WhereWasI/total?style=for-the-badge&color=success" alt="Downloads" />
@@ -38,7 +38,7 @@
     Available on
     <a href="https://microsoftedge.microsoft.com/addons/detail/hpbkflghglgbmpfimdnnpfdebjobcebd">Microsoft Edge</a>
     •
-    <a href="https://github.com/rudraparmar76/WhereWasI/raw/refs/heads/main/wherewasi-0.9.0.zip">Chrome via manual installation</a>
+    <a href="https://github.com/rudraparmar76/WhereWasI/raw/refs/heads/main/wherewasi-0.10.0.zip">Chrome via manual installation</a>
   </strong>
 </p>
 
@@ -73,11 +73,19 @@ When switching between research, debugging, or planning, leaving 25 tabs open cr
 
 ## Quick Start
 
-For Chrome or Brave, [download the extension ZIP](https://github.com/rudraparmar76/WhereWasI/raw/refs/heads/main/wherewasi-0.9.0.zip) and extract it. Open the browser’s Extensions page, enable **Developer mode**, and choose **Load unpacked**. Select the folder containing `manifest.json`.
+For Chrome or Brave, [download the extension ZIP](https://github.com/rudraparmar76/WhereWasI/raw/refs/heads/main/wherewasi-0.10.0.zip) and extract it. Open the browser’s Extensions page, enable **Developer mode**, and choose **Load unpacked**. Select the folder containing `manifest.json`.
+
+### Smart Onboarding
+
+The welcome tab opens once on a fresh install. Choose **Enable Deep Resume on all sites** or **Choose specific websites** and approve the browser prompt. You can add more than one website or use the YouTube shortcut. Progress stays on this device.
+
+**Maybe later** takes you straight to the dashboard. If you skip setup or close the welcome tab, the next dashboard visit offers a small reminder. Choose **Dismiss** to hide it. Declining the browser prompt also silences the reminder. Freeze and Resume work without access.
+
+Upgrading keeps your existing library and site choices. If you haven't enabled Deep Resume, look for the suggestion under **All workspaces**. You can always manage access in **Settings → Deep Resume**.
 
 ### Try Deep Resume
 
-1. Go to **Dashboard → Settings → Deep Resume**. Select **Allow YouTube**, enter a website and click **Allow site**, or choose **Allow all sites**. Approve the browser prompt. Access starts off.
+1. Enable Deep Resume on the welcome page or in **Dashboard → Settings → Deep Resume**. Access starts off.
 2. Scroll through an approved article or pause a regular YouTube video. Freeze the workspace, close its saved tabs, then choose **Resume**. Videos resume paused by default. The browser may limit optional autoplay.
 3. Expand **View tabs** to see progress. While you work in an auto-saving window, positions update after scrolling, on tab switches, when playback pauses and about every five seconds during playback. Rewind and Read later carry the saved position with the page.
 
@@ -132,10 +140,10 @@ Playwright loads the production `dist/` extension into isolated Chrome profiles 
 2. Package the `dist/` directory (containing `manifest.json`, `icons/`, and bundled assets) into a `.zip` archive for the Chrome Web Store Developer Dashboard:
    ```sh
    # PowerShell (Windows)
-   Compress-Archive -Path dist\* -DestinationPath wherewasi-0.9.0.zip -Force
+   Compress-Archive -Path dist\* -DestinationPath wherewasi-0.10.0.zip -Force
 
    # bash / macOS / Linux
-   cd dist && zip -r ../wherewasi-0.9.0.zip .
+   cd dist && zip -r ../wherewasi-0.10.0.zip .
    ```
 3. Reference [PRIVACY.md](PRIVACY.md) for Chrome Web Store privacy disclosures and permission justifications.
 

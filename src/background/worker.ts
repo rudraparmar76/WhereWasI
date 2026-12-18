@@ -26,7 +26,14 @@ import { errorText } from '../shared/format'
 installTracking()
 installProgress()
 chrome.runtime.onStartup.addListener(() => {})
-chrome.runtime.onInstalled.addListener(() => {})
+chrome.runtime.onInstalled.addListener(async ({ reason }) => {
+  // Some unpacked installations report another install when the browser restarts.
+  // Record updates too, so an existing profile never sees setup on a later reload.
+  const { welcomeHandled } = await chrome.storage.local.get('welcomeHandled')
+  if (welcomeHandled) return
+  await chrome.storage.local.set({ welcomeHandled: true })
+  if (reason === 'install') await chrome.tabs.create({ url: chrome.runtime.getURL('welcome.html') })
+})
 
 async function dispatch(message: Request) {
   switch (message.kind) {

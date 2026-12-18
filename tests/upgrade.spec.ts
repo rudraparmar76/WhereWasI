@@ -79,6 +79,8 @@ test('upgrade an existing unpacked extension in place and resume its saved task'
     expect(await upgraded.evaluate(() => chrome.runtime.getManifest().version)).toBe(current.version)
     dashboard = await context.newPage()
     await dashboard.goto(origin + '/dashboard.html')
+    await expect(dashboard.getByRole('region', { name: 'Try Deep Resume' })).toBeVisible()
+    expect(context.pages().filter(page => page.url().endsWith('/welcome.html'))).toHaveLength(0)
     expect(await exportSnapshot(dashboard)).toEqual(before)
     await dashboard.getByRole('button', { name: 'Frozen', exact: true }).click()
     await dashboard.getByRole('button', { name: 'Resume', exact: true }).click()

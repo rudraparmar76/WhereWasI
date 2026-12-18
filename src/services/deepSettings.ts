@@ -1,5 +1,5 @@
 import { db } from '../storage/database'
-import { defaults, originPattern } from '../domain/progress'
+import { defaults, originPattern, webOrigins } from '../domain/progress'
 import type { ResumeOptions } from '../domain/types'
 import { allowedUrl } from '../domain/urlPolicy'
 
@@ -24,13 +24,24 @@ export function permittedPage(value: string, settings: Awaited<ReturnType<typeof
   if (origins.includes(originPattern(url)) || origins.includes(url.protocol + '//*/*')) return url
 }
 
-export async function saveOptions(options: ResumeOptions) {
+async function updateOptions(change: { deepResume: ResumeOptions } | { deepResumeHintDismissed: true }) {
   await db.transaction('rw', db.settings, async () => {
     await db.settings.put({
       id: 'preferences', excludedDomains: [],
-      ...(await db.settings.get('preferences')), deepResume: options,
+      ...(await db.settings.get('preferences')), ...change,
     })
   })
+}
+
+export const saveOptions = (deepResume: ResumeOptions) => updateOptions({ deepResume })
+export const dismissResumeHint = () => updateOptions({ deepResumeHintDismissed: true })
+
+// Call directly from the click or submit handler to retain the browser's user gesture.
+export async function requestAccess(origins = webOrigins) {
+  const granted = await chrome.permissions.request({ origins })
+  // Either answer is an explicit choice. Only a skipped setup needs a reminder.
+  await dismissResumeHint()
+  return granted
 }
 
 export async function removeSiteAccess(origins?: string[]) {

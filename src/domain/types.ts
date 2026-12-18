@@ -40,6 +40,7 @@ export interface Later {
 }
 export interface Preferences {
   deepResume?: ResumeOptions
+  deepResumeHintDismissed?: boolean
   id: 'preferences'
   draftsEnabled?: boolean
   rewindDisabled?: boolean
