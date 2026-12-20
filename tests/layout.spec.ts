@@ -1,5 +1,83 @@
 import { chromium, expect, test, type Locator, type Page } from '@playwright/test'
 import path from 'node:path'
+import { launch } from './extension'
+
+async function checkToast(page: Page, role: 'alert' | 'status', screenshot?: string) {
+  const toast = page.locator('.toast')
+  await expect(toast.getByRole(role)).toBeVisible()
+  const close = toast.getByRole('button', { name: 'Dismiss notification' })
+  await expect(close).toBeInViewport()
+  const layout = await toast.evaluate((element) => {
+    const box = element.getBoundingClientRect()
+    const icon = element.querySelector('button')!.getBoundingClientRect()
+    const text = element.querySelector('p')!.getBoundingClientRect()
+    return {
+      inset: box.right - icon.right,
+      gap: icon.left - text.right,
+      centered: Math.abs(icon.top + icon.height / 2 - box.top - box.height / 2),
+      overflow: element.scrollWidth - element.clientWidth,
+    }
+  })
+  expect(layout.inset).toBeGreaterThanOrEqual(0)
+  expect(layout.inset).toBeLessThanOrEqual(10)
+  expect(layout.gap).toBeGreaterThanOrEqual(10)
+  expect(layout.centered).toBeLessThan(1)
+  expect(layout.overflow).toBe(0)
+  if (screenshot) await toast.screenshot({ path: screenshot, animations: 'disabled' })
+  await close.click()
+  await expect(toast).toBeHidden()
+}
+
+test('workspace buttons have room to wrap and all toast close buttons stay on the right', async ({}, info) => {
+  test.setTimeout(60000)
+  const { ctx, dashboard, base, open, freeze } = await launch(info, 'off')
+  try {
+    await ctx.route('https://docs.example.test/**', (route) =>
+      route.fulfill({ contentType: 'text/html', body: '<title>Stripe documentation</title>' }))
+    await open('https://docs.example.test/webhooks')
+    await open('https://docs.example.test/checkout')
+    const popup = await freeze('Stripe Payment Integration')
+    await popup.setViewportSize({ width: 390, height: 540 })
+    await checkToast(popup, 'status', info.outputPath('popup-toast.png'))
+
+    const card = dashboard.getByRole('article')
+    await card.getByRole('button', { name: 'Resume', exact: true }).click()
+    await checkToast(dashboard, 'status', info.outputPath('dashboard-toast.png'))
+    await expect(card.locator('.status')).toHaveText('active')
+    for (const width of [1280, 360]) {
+      await dashboard.setViewportSize({ width, height: 820 })
+      const layout = await card.evaluate((element) => {
+        const tracking = element.querySelector('.capture-summary')!
+        const label = tracking.querySelector('strong')!.getBoundingClientRect()
+        const pause = tracking.querySelector('button')!.getBoundingClientRect()
+        const actions = element.querySelector('.card-footer > .actions')!
+        const [first, second] = [...actions.querySelectorAll('button')].map((b) => b.getBoundingClientRect())
+        return {
+          below: actions.getBoundingClientRect().top - tracking.getBoundingClientRect().bottom,
+          between: second.left - first.right,
+          beside: pause.left - label.right,
+        }
+      })
+      expect(layout.below).toBeGreaterThanOrEqual(12)
+      expect(layout.between).toBeGreaterThanOrEqual(12)
+      if (width === 1280) expect(layout.beside).toBeGreaterThanOrEqual(12)
+      await expectFits(dashboard, card)
+      await card.screenshot({ path: info.outputPath('actions-' + width + '.png') })
+    }
+
+    const panel = await open(base + '/panel.html')
+    await panel.setViewportSize({ width: 280, height: 600 })
+    await panel.getByRole('button', { name: 'Highlight selection' }).click()
+    await checkToast(panel, 'alert', info.outputPath('panel-toast.png'))
+
+    const welcome = await open(base + '/welcome.html')
+    await welcome.setViewportSize({ width: 360, height: 700 })
+    await welcome.getByRole('button', { name: 'Choose specific websites' }).click()
+    await welcome.getByLabel('Website', { exact: true }).fill('javascript://bad')
+    await welcome.getByRole('button', { name: 'Allow site', exact: true }).click()
+    await checkToast(welcome, 'alert')
+  } finally { await ctx.close() }
+})
 
 async function expectFits(page: Page, container: Locator) {
   expect(

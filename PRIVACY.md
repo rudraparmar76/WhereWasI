@@ -1,6 +1,6 @@
 # WhereWasI Privacy Policy
 
-**Applies to version 0.11.0**
+**Applies to version 0.11.1**
 
 WhereWasI is a **100% local-first** Chrome extension. Your browsing tasks, saved tabs, notes, and reading links belong solely to you and never leave your browser profile.
 

@@ -1,3 +1,9 @@
+# WhereWasI 0.11.1 workspace buttons and notifications
+
+All 45 Chromium checks passed across runs, including an in-place upgrade from 0.11.0. The draft lifecycle test reached its 30-second limit on the first run and passed twice in fresh profiles. All 37 files extracted from the release ZIP matched the production build.
+
+The new layout test passed in Chromium and Brave. It checks workspace button spacing at 1280 and 360 pixels, then verifies that notification text leaves room for the close button on the right. It dismisses success messages in the popup and dashboard and errors in the side panel and welcome screen.
+
 # WhereWasI 0.11.0 highlights and recaps
 
 All 44 Chromium suite checks passed on Windows, including upgrade from 0.10.0. The eight highlight and recap scenarios passed in installed Chrome, Edge and Brave, including the live documentation check. The additional offline title regression and the Rewind test passed in all three. All 37 files from the ZIP matched the production build. A clean Chromium profile loaded the extracted build without host grants and showed the empty Rewind section on both the dashboard and side panel.

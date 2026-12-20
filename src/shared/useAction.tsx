@@ -46,7 +46,9 @@ export function useAction(initialMessage = '') {
             aria-label="Dismiss notification"
             onClick={clear}
           >
-            ×
+            <svg aria-hidden="true" width="16" height="16" viewBox="0 0 16 16" fill="none">
+              <path d="M3.5 3.5l9 9m0-9-9 9" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" />
+            </svg>
           </button>
         )}
       </div>

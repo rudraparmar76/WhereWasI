@@ -94,7 +94,7 @@ Upgrading keeps your existing library and site choices. If you haven't enabled D
 
 Scroll restoration tracks the main document. A page that changes size may return to the same fraction of its scroll range. Infinite feeds, nested scroll panes, live streams, ads and restricted pages can limit restoration. A sudden shutdown can lose the most recent changes.
 
-### Try highlights and recaps in the 0.11.0 build
+### Try highlights and recaps
 
 1. Allow a site under **Settings → Deep Resume**. Resume a workspace, select a sentence on a saved page and click **Highlight selection** in the popup or side panel. Review the excerpt, add an optional note and click **Save highlight**.
 2. Hover over the marked text to see its note. Expand **Highlights** on the dashboard or side panel to jump, edit or remove. Each workspace can keep 100 highlights of up to 2,000 characters each, with notes of up to 1,000 characters.
@@ -152,10 +152,10 @@ Playwright loads the production `dist/` extension into isolated Chrome profiles 
 2. Package the `dist/` directory (containing `manifest.json`, `icons/`, and bundled assets) into a `.zip` archive for the Chrome Web Store Developer Dashboard:
    ```sh
    # PowerShell (Windows)
-   Compress-Archive -Path dist\* -DestinationPath wherewasi-0.11.0.zip -Force
+   Compress-Archive -Path dist\* -DestinationPath ..\wherewasi-0.11.1.zip -Force
 
    # bash / macOS / Linux
-   cd dist && zip -r ../wherewasi-0.11.0.zip .
+   cd dist && zip -r ../../wherewasi-0.11.1.zip .
    ```
 3. Reference [PRIVACY.md](PRIVACY.md) for Chrome Web Store privacy disclosures and permission justifications.
 
