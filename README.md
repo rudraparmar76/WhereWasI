@@ -9,8 +9,8 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/rudraparmar76/WhereWasI/raw/refs/heads/main/wherewasi-0.11.0.zip">
-    <img src="https://img.shields.io/badge/Download-v0.11.0-blue?style=for-the-badge" alt="Download WhereWasI 0.11.0" />
+  <a href="https://github.com/rudraparmar76/WhereWasI/releases/latest">
+    <img src="https://img.shields.io/badge/Download-Latest%20Release-blue?style=for-the-badge" alt="Download the latest WhereWasI release" />
   </a>
   <a href="https://github.com/rudraparmar76/WhereWasI/releases">
     <img src="https://img.shields.io/github/downloads/rudraparmar76/WhereWasI/total?style=for-the-badge&color=success" alt="Downloads" />
@@ -38,7 +38,7 @@
     Available on
     <a href="https://microsoftedge.microsoft.com/addons/detail/hpbkflghglgbmpfimdnnpfdebjobcebd">Microsoft Edge</a>
     •
-    <a href="https://github.com/rudraparmar76/WhereWasI/raw/refs/heads/main/wherewasi-0.11.0.zip">Chrome via manual installation</a>
+    <a href="https://github.com/rudraparmar76/WhereWasI/releases/latest">Chrome via manual installation</a>
   </strong>
 </p>
 
@@ -76,7 +76,7 @@ When switching between research, debugging, or planning, leaving 25 tabs open cr
 
 ## Quick Start
 
-For Chrome or Brave, [download the extension ZIP](https://github.com/rudraparmar76/WhereWasI/raw/refs/heads/main/wherewasi-0.11.0.zip) and extract it. Open the browser’s Extensions page, enable **Developer mode**, and choose **Load unpacked**. Select the folder containing `manifest.json`.
+For Chrome or Brave, open the [latest release](https://github.com/rudraparmar76/WhereWasI/releases/latest). Under **Assets**, download `wherewasi-<version>.zip` and extract it. Open the browser’s Extensions page, enable **Developer mode**, and choose **Load unpacked**. Select the folder containing `manifest.json`.
 
 ### Smart Onboarding
 
