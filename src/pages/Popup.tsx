@@ -8,6 +8,7 @@ import { DraftIndicator } from '../features/drafts/DraftIndicator'
 import { TrackingControls } from '../features/capture/TrackingControls'
 import { FreezeForm } from '../features/capture/FreezeForm'
 import { LaterForm } from '../features/reading/LaterForm'
+import { HighlightSelection } from '../features/workspaces/Highlights'
 
 export function Popup() {
   const library = useLibrary()
@@ -108,6 +109,7 @@ export function Popup() {
             </div>
           )}
           {active && <TrackingControls workspace={workspace} action={action} compact />}
+          {/^https?:/.test(currentUrl) && <HighlightSelection key={workspace.id} workspace={workspace} action={action} />}
         </section>
       ) : (
         <>

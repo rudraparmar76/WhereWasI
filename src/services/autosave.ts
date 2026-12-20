@@ -65,6 +65,13 @@ export async function startTracking(workspaceId: string, windowId: number) {
   await db.workspaces.update(workspaceId, { status: 'active' })
 }
 
+// Chromium can temporarily show just the hostname while loading or offline.
+function pageTitle(url: string, title: string, previous?: string) {
+  const { hostname, host } = new URL(url)
+  return !title || title === url || title === 'about:blank' || title === hostname || title === host
+    ? previous || title || url : title
+}
+
 async function synchronize(windowId: number, rememberRemoval = true) {
   const session = sessions.get(windowId)
   if (!session || closing.has(windowId)) return
@@ -98,7 +105,7 @@ async function synchronize(windowId: number, rememberRemoval = true) {
       id: byUrl.get(url)?.id ?? crypto.randomUUID(),
       workspaceId: session.workspaceId,
       url,
-      title: !title || title === url ? byUrl.get(url)?.title || url : title,
+      title: pageTitle(url, title, byUrl.get(url)?.title),
       position,
       capturedAt: byUrl.get(url)?.capturedAt ?? now,
       progress: byUrl.get(url)?.progress ?? workspace.rewind?.find((page) => page.url === url)?.progress,
@@ -110,7 +117,7 @@ async function synchronize(windowId: number, rememberRemoval = true) {
       next.every((t, i) => t.url === previous[i].url && t.title === previous[i].title)
     ) {
       if (workspace.lastFocusedTabId !== lastFocusedTabId)
-        await db.workspaces.update(workspace.id, { lastFocusedTabId })
+        await db.workspaces.update(workspace.id, { lastFocusedTabId, lastActivityAt: now })
       return
     }
     const lost = previous.filter((tab) => !urls.has(tab.url))
@@ -124,7 +131,7 @@ async function synchronize(windowId: number, rememberRemoval = true) {
       updateRewind(workspace.rewind ?? [], eligible, unavailable, excluded, now)
     await db.tabs.bulkDelete(lost.map((tab) => tab.id))
     await db.tabs.bulkPut(next)
-    await db.workspaces.update(session.workspaceId, { updatedAt: now, lastFocusedTabId, rewind })
+    await db.workspaces.update(session.workspaceId, { updatedAt: now, lastActivityAt: now, lastFocusedTabId, rewind })
   })
   if (stillOpen.length !== finished.length || (removed && rememberRemoval)) {
     session.finishedReading = stillOpen

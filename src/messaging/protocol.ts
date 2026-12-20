@@ -6,6 +6,8 @@ export type FreezeFields = Pick<Workspace, 'name' | 'description' | 'nextAction'
 export type CloseCandidate = { id: number; url: string }
 
 export type Request =
+  | { kind: 'syncHighlights'; workspaceId: string; url: string; tabId?: number }
+  | { kind: 'jumpHighlight'; workspaceId: string; highlightId: string }
   | { kind: 'openReading'; itemId: string }
   | { kind: 'refreshProgress' }
   | { kind: 'restoreRewind'; workspaceId: string; url: string }
@@ -21,6 +23,8 @@ export type Request =
   | { kind: 'closeSaved'; workspaceId: string; windowId: number; candidates: CloseCandidate[] }
 
 export interface Results {
+  syncHighlights: void
+  jumpHighlight: string | undefined
   openReading: void
   refreshProgress: void
   restoreRewind: string
@@ -46,6 +50,11 @@ function isRecord(value: unknown): value is Record<string, unknown> {
 export function isRequest(value: unknown): value is Request {
   if (!isRecord(value)) return false
   switch (value.kind) {
+    case 'syncHighlights':
+      return typeof value.workspaceId === 'string' && typeof value.url === 'string' &&
+        (value.tabId === undefined || Number.isInteger(value.tabId))
+    case 'jumpHighlight':
+      return typeof value.workspaceId === 'string' && typeof value.highlightId === 'string'
     case 'openReading':
       return typeof value.itemId === 'string'
     case 'refreshProgress':

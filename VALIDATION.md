@@ -1,3 +1,29 @@
+# WhereWasI 0.11.0 highlights and recaps
+
+All 44 Chromium suite checks passed on Windows, including upgrade from 0.10.0. The eight highlight and recap scenarios passed in installed Chrome, Edge and Brave, including the live documentation check. The additional offline title regression and the Rewind test passed in all three. All 37 files from the ZIP matched the production build. A clean Chromium profile loaded the extracted build without host grants and showed the empty Rewind section on both the dashboard and side panel.
+
+## Check Workspace Rewind
+
+1. With **Remember recently closed pages** enabled, freeze a new workspace containing two different pages. Expand **Rewind · 0** below **View tabs** on the card and below **Saved tabs** in the side panel. Both should show a short explanation with no restore or clear controls.
+2. Choose **New window · auto-save** and resume. Close one of the two pages. Both counts should become **Rewind · 1**. Restore it from the side panel. The tab should reopen and both counts should return to zero.
+3. In a disposable profile, repeat the close and choose **Clear Rewind** on the dashboard. Confirm the empty section stays visible after reload. Turning off Rewind hides the section and clears history across all workspaces. Re-enabling it shows an empty list again.
+
+Run `npm test -- tests/rewind.spec.ts tests/continuity.spec.ts` after building to check both the empty state and recovery.
+
+## What to try
+
+1. Allow developer.chrome.com under **Settings → Deep Resume**. Open [Content scripts](https://developer.chrome.com/docs/extensions/develop/concepts/content-scripts), freeze the page in a workspace, close the tab and resume the workspace.
+2. Select a sentence across a link or bold text. In the extension popup click **Highlight selection**, add “Check how isolated worlds work” and save. Expect a yellow mark and your note on hover. Selecting it again should offer guidance on editing the existing note.
+3. Close the workspace window, restart the browser and resume the workspace. Look for the last page, position, quote and note in **Session recap**. **Continue to task** should restore your working tab. **Jump to passage** in the side panel should move to the exact quote and show it in green.
+4. Search the dashboard for “isolated worlds”. Edit the note in **Highlights**. Open a different workspace with the same URL and check that the other workspace has no mark. Remove the original highlight and verify that it disappears from the page and the library.
+5. Try an article and a partially watched YouTube video, with one item in Read later. Add your own next action. A recap should show saved positions and the unread count. Your written action takes precedence over a suggestion. With no highlights or action, a quick return opens the task directly. A break of 24 hours triggers a recap.
+
+## Reproducing the checks
+
+Run `npm run build` and `npm test -- tests/memory.spec.ts`. Set `WHEREWASI_BROWSER` to a browser executable to test an installed browser in disposable profiles. Set `WHEREWASI_LIVE=1` for the opt-in live developer.chrome.com check. The normal tests use a local HTTP server and a YouTube-shaped fixture playing a real local MP4. The two-day break is simulated by dating the test records back two days.
+
+The production ZIP has optional site access only. Tests use temporary site grants in throwaway extension copies. Chromium and Brave also exercise actual revocation after switching back to the optional manifest. Chrome and Edge drop temporary CDP installations on shutdown, so the corresponding tests use fixed grants and verify domain exclusion. Native approval prompts are outside these automated checks.
+
 # WhereWasI 0.10.0 Smart Onboarding
 
 The production build and all 35 Playwright tests passed on Windows. The upgrade test used the 0.9.0 unpacked build and compared exports before and after upgrading. The ZIP was extracted, compared with all 32 production files, and loaded in a clean Chromium profile.

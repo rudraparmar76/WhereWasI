@@ -155,7 +155,7 @@ export function Dashboard() {
               placeholder={
                 section === 'Read later'
                   ? 'Search reading links…'
-                  : 'Search workspaces, tabs, and closed pages…'
+                  : 'Search workspaces, tabs, notes and highlights…'
               }
               value={query}
               onChange={(e) => setQuery(e.target.value)}

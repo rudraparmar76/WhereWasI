@@ -43,7 +43,7 @@ export function Settings({
       <ShortcutSetting action={action} />
       <section className="card stack">
         <h2>Excluded websites</h2>
-        <p>Exclude a domain and its subdomains from capture and restore.</p>
+        <p>Exclude a domain and its subdomains from capture and restore. This also deletes their highlights, notes, Rewind entries and saved positions.</p>
         <form
           className="stack"
           onSubmit={(e) => {
@@ -114,7 +114,7 @@ export function Settings({
         </div>
         {confirm && (
           <div className="confirm">
-            <p>Permanently delete every workspace, reading link, and exclusion?</p>
+            <p>Permanently delete all workspaces, highlights, notes, drafts, reading links and exclusions?</p>
             <button
               className="danger"
               disabled={action.busy}

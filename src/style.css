@@ -138,3 +138,31 @@ label select {
   -webkit-box-orient: vertical;
   overflow: hidden;
 }
+
+.highlight-selection { background:#fff6d9; border-color:#deca88; font-weight:600 }
+.recap, .highlights, .passage { min-width:0; overflow-wrap:anywhere }
+.recap summary, .highlights summary, .recap > strong { color:#215e4c; font-weight:650 }
+.panel .editor { margin:0 }
+.recap-body, .passage {
+  display:grid; grid-template-columns:minmax(0, 1fr); gap:9px; margin-top:10px;
+  padding:13px; border-radius:9px; background:#f0f4ed; line-height:1.45
+}
+.recap-position { display:flex; flex-wrap:wrap; gap:4px 12px; font-size:.91rem }
+.recap-position span { flex:1 1 110px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis }
+.recap-position strong { color:#215e4c }
+.recap-suggestion { border-top:1px solid #d2ddce; padding-top:9px }
+.recap-passage, .passage { background:#fff8e2; border-left:3px solid #d9af47 }
+.recap-passage { padding:10px 12px }
+.recap-passage p, .recap-passage blockquote, .recap-passage small {
+  display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; overflow:hidden
+}
+.passage blockquote, .recap-passage blockquote {
+  margin:0; font:1.08rem/1.38 Georgia,serif; white-space:pre-wrap
+}
+.passage blockquote { max-height:10em; overflow:auto }
+.passage p { white-space:pre-wrap }
+.passage button { font-size:.87rem; padding:6px 9px }
+.reminder.card { margin:clamp(12px,5vh,54px) auto; padding:clamp(16px,4vw,30px); font-size:1rem }
+.reminder .recap-body { padding:16px; gap:12px }
+.reminder .recap > strong { font-size:1.05rem }
+.reminder .recap-position { font-size:1rem }

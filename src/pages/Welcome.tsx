@@ -74,7 +74,7 @@ export function Welcome() {
             <>
               <p>Resume a workspace at the paragraph you were reading or the moment you paused
                 on YouTube, with your playback speed restored.</p>
-              <p className="welcome-detail">WhereWasI needs site access to remember your progress.
+              <p className="welcome-detail">WhereWasI needs site access to remember progress and show your saved highlights.
                 It stays on this device. You can change access anytime in Settings.</p>
               <div className="welcome-choices">
                 {!all && <button className="primary" disabled={!ready || action.busy}

@@ -13,13 +13,14 @@ export function useLibrary() {
     rewindEnabled: true,
     suggestDeepResume: false,
   })
+  const [loaded, setLoaded] = useState(false)
   const [error, setError] = useState('')
   useEffect(() => {
     const subscription = liveQuery(readLibrary).subscribe({
-      next: setLibrary,
+      next: (data) => { setLibrary(data); setLoaded(true) },
       error: (error) => setError(errorText(error)),
     })
     return () => subscription.unsubscribe()
   }, [])
-  return { ...library, error }
+  return { ...library, error, loaded }
 }

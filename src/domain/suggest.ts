@@ -32,6 +32,32 @@ export function cleanTabTitle(title: string): string {
   return title.trim().replace(TRAILING_NOISE, '').replace(/\s+/g, ' ').trim()
 }
 
+// Prefer a phrase that actually recurs in the titles. Unrelated pages don't
+// justify a guessed topic, even when they share a host.
+export function sharedTopic(titles: string[]) {
+  const phrases = new Map<string, { text: string; count: number; size: number }>()
+  for (const title of titles) {
+    const words = cleanTabTitle(title).match(/[\p{L}\p{N}]+/gu)?.slice(0, 20) ?? []
+    const seen = new Set<string>()
+    for (let i = 0; i < words.length; i++) {
+      for (let size = 1; size <= 3 && i + size <= words.length; size++) {
+        const slice = words.slice(i, i + size)
+        if (slice.some((word) => STOP_WORDS.has(word.toLowerCase()) ||
+          word.length < 3 || word.length > 36 || !/\p{L}/u.test(word))) break
+        const text = slice.join(' ')
+        const key = text.toLowerCase()
+        if (seen.has(key)) continue
+        seen.add(key)
+        const phrase = phrases.get(key) ?? { text, count: 0, size }
+        phrase.count++
+        phrases.set(key, phrase)
+      }
+    }
+  }
+  return [...phrases.values()].filter((item) => item.count > 1)
+    .sort((a, b) => b.count - a.count || b.size - a.size)[0]?.text
+}
+
 // Each suggestion is a selectable set, so one page can belong to several topics.
 export function suggestGroups(tabs: ContextTabInput[]) {
   const candidates = new Map<string, { label: string; urls: Set<string> }>()

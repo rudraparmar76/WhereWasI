@@ -196,6 +196,12 @@ async function approvedProfile(info: TestInfo, sites: string[]) {
     base = 'chrome-extension://' + new URL(worker.url()).host
     const dash = await dashboard(seed, base)
     expect(await origins(dash)).toEqual(sites)
+    // Finish first install before restarting. A browser can otherwise restore
+    // the seed profile's open welcome tab alongside the upgraded extension.
+    if (await fs.stat(path.join(extension, 'welcome.html')).then(() => true, () => false)) {
+      const welcome = await firstRun(seed)
+      await welcome.close()
+    }
   } finally { await seed.close() }
   await fs.cp('dist', extension, { recursive: true, force: true })
   const ctx = await launch(info, extension)

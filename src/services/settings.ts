@@ -15,6 +15,8 @@ export async function addExclusion(input: string) {
     await db.tabs.toCollection().modify(clearExcluded)
     await db.later.toCollection().modify(clearExcluded)
     await db.workspaces.toCollection().modify((workspace) => {
+      if (workspace.highlights)
+        workspace.highlights = workspace.highlights.filter((item) => allowedUrl(item.url, [domain]))
       if (workspace.rewind)
         workspace.rewind = workspace.rewind.filter((page) => allowedUrl(page.url, [domain]))
     })

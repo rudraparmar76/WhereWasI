@@ -3,9 +3,10 @@ export async function showReminder(
   destination: number,
   firstTabId: number | undefined,
   existing: chrome.tabs.Tab[],
+  at: number,
 ) {
   const reminder = chrome.runtime.getURL('reminder.html')
-  const params = new URLSearchParams({ workspace: workspaceId })
+  const params = new URLSearchParams({ workspace: workspaceId, at: String(at) })
   if (firstTabId !== undefined) params.set('tab', String(firstTabId))
   const url = reminder + '?' + params
   const previous = existing.find((tab) =>

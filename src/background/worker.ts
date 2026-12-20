@@ -1,5 +1,5 @@
 import { clearData } from '../services/data'
-import { installProgress, openReading, refreshProgress } from './deepResume'
+import { installProgress, openReading, refreshProgress, syncHighlights, jumpHighlight } from './deepResume'
 import {
   discardDraft,
   eraseDrafts,
@@ -37,6 +37,10 @@ chrome.runtime.onInstalled.addListener(async ({ reason }) => {
 
 async function dispatch(message: Request) {
   switch (message.kind) {
+    case 'syncHighlights':
+      return syncHighlights(message.workspaceId, message.url, message.tabId)
+    case 'jumpHighlight':
+      return jumpHighlight(message.workspaceId, message.highlightId)
     case 'openReading':
       return openReading(message.itemId)
     case 'refreshProgress':
@@ -51,7 +55,12 @@ async function dispatch(message: Request) {
       return eraseDrafts()
     case 'clearAll':
       await eraseDrafts()
-      return clearData()
+      try {
+        await clearData()
+      } finally {
+        await refreshProgress()
+      }
+      return
     case 'pauseDraft':
       return pauseDraftWindow(message.windowId)
     case 'discardDraft':

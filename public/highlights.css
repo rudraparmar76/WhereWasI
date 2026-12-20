@@ -1,0 +1,9 @@
+::highlight(wherewasi-passage) {
+  color: #302610;
+  background-color: #ffe18a;
+  text-decoration: underline #ad7311;
+}
+::highlight(wherewasi-focus) {
+  color: #0a3627;
+  background-color: #94ebbe;
+}

@@ -1,8 +1,10 @@
 import { db } from '../storage/database'
 import { preferences } from './settings'
 import { allowedUrl } from '../domain/urlPolicy'
+import { command } from '../messaging/client'
 
 export async function deleteWorkspace(workspaceId: string) {
+  const highlights = (await db.workspaces.get(workspaceId))?.highlights
   await db.transaction('rw', db.workspaces, db.tabs, db.later, async () => {
     await db.workspaces.delete(workspaceId)
     await db.tabs.where('workspaceId').equals(workspaceId).delete()
@@ -16,6 +18,7 @@ export async function deleteWorkspace(workspaceId: string) {
       })
   })
   await chrome.storage.session.remove('autosave:' + workspaceId)
+  if (highlights?.length) await command({ kind: 'refreshProgress' })
 }
 
 export function getWorkspace(id: string) {

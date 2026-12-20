@@ -12,6 +12,8 @@ import { WorkspaceEditor } from './WorkspaceEditor'
 import { Rewind } from './Rewind'
 import { ProgressMeter } from '../../shared/ProgressMeter'
 import { LaterRow } from '../reading/LaterRow'
+import { Highlights } from './Highlights'
+import { SessionRecap } from './SessionRecap'
 
 export function WorkspaceCard({
   workspace,
@@ -100,7 +102,7 @@ export function WorkspaceCard({
         </div>
         {confirmDelete && (
           <div className="confirm">
-            <p>Delete this workspace and its saved tabs? Reading links will become unassigned.</p>
+            <p>Delete this workspace, its saved tabs and highlights? Reading links will become unassigned.</p>
             <button
               className="danger"
               disabled={action.busy}
@@ -116,6 +118,8 @@ export function WorkspaceCard({
             <button onClick={() => setConfirmDelete(false)}>Cancel</button>
           </div>
         )}
+        <SessionRecap workspace={workspace} tabs={tabs} later={later} domains={library.domains} />
+        <Highlights workspace={workspace} action={action} />
         {editing ? (
           <WorkspaceEditor workspace={workspace} tabs={tabs} action={action} />
         ) : (
@@ -135,7 +139,7 @@ export function WorkspaceCard({
             </details>
           )
         )}
-        <Rewind workspace={workspace} action={action} query={query} />
+        {library.rewindEnabled && <Rewind workspace={workspace} action={action} query={query} />}
         {later.length > 0 && (
           <details className="editor">
             <summary>Read later · {later.length}</summary>

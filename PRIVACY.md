@@ -1,6 +1,6 @@
 # WhereWasI Privacy Policy
 
-**Applies to version 0.10.0**
+**Applies to version 0.11.0**
 
 WhereWasI is a **100% local-first** Chrome extension. Your browsing tasks, saved tabs, notes, and reading links belong solely to you and never leave your browser profile.
 
@@ -18,8 +18,16 @@ Deep Resume is off until you grant website access. You can approve an individual
 
 These measurements and their save time are stored locally with the corresponding tab or reading link. They can follow the page into Rewind and are included in a JSON export. Revoking access stops future capture and restoration for that site. **Clear saved progress** removes existing checkpoints. Adding a domain exclusion removes its checkpoints. **Delete all data** also revokes optional website access.
 
+## Contextual Highlights and Session Recap
+
+On an approved site, **Highlight selection** reads your selection in the main document. Saving records the selected passage, optional note, title, URL, timestamps, character offset, match count and two short numeric fingerprints of nearby text. WhereWasI examines page text locally to find the passage again. It does not store surrounding text. Editable fields are skipped. Avoid selecting sensitive material.
+
+Saved highlights are part of your workspace and JSON export. Matching passages are marked on the page and hovering can display the note. A site can detect which ranges are marked. Revoking access stops on-page display and capture but keeps your excerpts. Remove a highlight, exclude its domain, delete its workspace or delete all data to erase it. Closing a tab or clearing saved progress does not erase notes.
+
+Session recaps are generated locally from saved workspace information, last activity time, titles, positions, notes, highlights and reading links. There is no separate recap history or external AI service.
+
 ## What WhereWasI Never Collects
-- Article text, passwords, cookies, authentication tokens, or live form inputs.
+- Cookies, live form inputs or unselected article text in the saved library.
 - Incognito / private browsing windows (`incognito: "not_allowed"` in `manifest.json`).
 - Browser history outside explicitly frozen, auto-saved, or opted-in draft windows.
 - Excluded domains configured in **Settings**, plus URLs with inline credentials or recognized authentication parameters.

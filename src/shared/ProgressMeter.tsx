@@ -1,6 +1,6 @@
 import type { Progress } from '../domain/types'
 
-function timestamp(seconds: number) {
+export function timestamp(seconds: number) {
   const parts = [Math.floor(seconds / 60) % 60, Math.floor(seconds % 60)]
   if (seconds >= 3600) parts.unshift(Math.floor(seconds / 3600))
   return parts.map((value, i) => String(value).padStart(i ? 2 : 1, '0')).join(':')

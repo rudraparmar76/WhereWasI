@@ -36,7 +36,8 @@ export function DeepResumeSettings({ action, domains }: { action: ReturnType<typ
         </span>
       </div>
       <p>Return to your place in articles and YouTube videos. Allow a site to save progress
-        locally when you freeze, resume or save a reading link.</p>
+        locally when you freeze, resume or save a reading link. The same access lets you
+        highlight selected text and see your notes on the page.</p>
       {!all && <SitePicker action={action} origins={origins} excluded={domains} refresh={refresh} showAll />}
       {!!origins.length && <>
         {!all && <ul className="tab-list">

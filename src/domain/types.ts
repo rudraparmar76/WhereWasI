@@ -9,7 +9,24 @@ export interface Workspace {
   updatedAt: number
   lastResumedAt?: number
   lastFocusedTabId?: string
+  lastActivityAt?: number
+  highlights?: SavedHighlight[]
   rewind?: RewindPage[]
+}
+export interface Passage {
+  quote: string
+  before: number
+  after: number
+  offset: number
+  occurrences: number
+}
+export interface SavedHighlight extends Passage {
+  id: string
+  url: string
+  title: string
+  note: string
+  createdAt: number
+  updatedAt: number
 }
 export interface RewindPage {
   progress?: Progress

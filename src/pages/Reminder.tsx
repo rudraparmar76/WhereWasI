@@ -1,19 +1,12 @@
-import { useEffect, useState } from 'react'
-import type { Workspace } from '../domain/types'
-import { getWorkspace } from '../services/workspaces'
+import { useState } from 'react'
+import { useLibrary } from '../shared/useLibrary'
+import { SessionRecap } from '../features/workspaces/SessionRecap'
 
 export function Reminder() {
-  const [workspace, setWorkspace] = useState<Workspace>()
+  const library = useLibrary()
   const [error, setError] = useState('')
   const params = new URLSearchParams(location.search)
-  useEffect(() => {
-    void getWorkspace(params.get('workspace') || '')
-      .then((item) => {
-        if (item) setWorkspace(item)
-        else setError('This workspace is no longer in your library.')
-      })
-      .catch(() => setError('Could not load this workspace.'))
-  }, [])
+  const workspace = library.workspaces.find((item) => item.id === params.get('workspace'))
   async function proceed() {
     const current = await chrome.tabs.getCurrent()
     if (current?.id === undefined) return
@@ -36,7 +29,10 @@ export function Reminder() {
           <span>{workspace.nextAction}</span>
         </div>
       )}
-      {error && <p role="alert">{error}</p>}
+      {workspace && <SessionRecap workspace={workspace} tabs={library.tabs} later={library.later}
+        domains={library.domains} returnAt={Number(params.get('at')) || workspace.updatedAt} />}
+      {(error || library.error) && <p role="alert">{error || library.error}</p>}
+      {library.loaded && !workspace && <p>This workspace is no longer in your library.</p>}
       <button
         autoFocus
         className="primary"

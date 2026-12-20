@@ -63,6 +63,7 @@ export function pageProgress(request: PageRequest) {
   }
   function onMessage(message: { kind?: string }) {
     if (message.kind === 'stopProgress') stop()
+    if (message.kind === 'jumpToPassage') pending = undefined
   }
   scope.whereWasI = { key, stop }
   chrome.runtime.onMessage.addListener(onMessage)

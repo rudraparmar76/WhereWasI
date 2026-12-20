@@ -8,6 +8,8 @@ import { reopen } from '../features/resume/reopen'
 import { Context } from '../features/workspaces/Context'
 import { Rewind } from '../features/workspaces/Rewind'
 import { ProgressMeter } from '../shared/ProgressMeter'
+import { Highlights, HighlightSelection } from '../features/workspaces/Highlights'
+import { SessionRecap } from '../features/workspaces/SessionRecap'
 
 export function Panel() {
   const library = useLibrary()
@@ -88,6 +90,9 @@ export function Panel() {
           >
             Resume
           </button>
+          <HighlightSelection key={workspace.id} workspace={workspace} action={action} />
+          <SessionRecap workspace={workspace} tabs={tabs} later={library.later} domains={library.domains} />
+          <Highlights key={'list-' + workspace.id} workspace={workspace} action={action} panel />
           <h2>Saved tabs</h2>
           <ul className="tab-list">
             {tabs.map((tab) => (
@@ -99,7 +104,7 @@ export function Panel() {
               </li>
             ))}
           </ul>
-          <Rewind workspace={workspace} action={action} />
+          {library.rewindEnabled && <Rewind key={workspace.id} workspace={workspace} action={action} />}
         </div>
       ) : (
         <p>Freeze a workspace to keep its context here.</p>

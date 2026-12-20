@@ -5,6 +5,7 @@ import { preferences } from './settings'
 import { allowedUrl } from '../domain/urlPolicy'
 import { showReminder } from '../browser/reminder'
 import { restoreTabs } from '../browser/restoreTabs'
+import { needsRecap, sessionRecap } from '../domain/recap'
 import { bindRestored } from '../background/deepResume'
 
 export async function resume(workspaceId: string, windowId?: number) {
@@ -95,9 +96,9 @@ export async function resume(workspaceId: string, windowId?: number) {
   if (autoSaving) await startTracking(workspaceId, destination)
   await chrome.storage.session.set({ ['context:' + destination]: workspaceId })
   await bindRestored(restored, destination, workspaceId, autoSaving).catch(() => undefined)
-  const reminderFailed =
-    Boolean(workspace.nextAction.trim()) &&
-    !(await showReminder(workspaceId, destination, target ?? firstTabId, existing))
+  const { at } = sessionRecap(workspace, stored, reading, excluded)
+  const reminderFailed = needsRecap(workspace, at, Date.now()) &&
+    !(await showReminder(workspaceId, destination, target ?? firstTabId, existing, at))
   return {
     readingCount: restoredReading.length,
     focused: false,

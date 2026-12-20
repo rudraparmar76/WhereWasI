@@ -9,8 +9,7 @@ export function Rewind({ workspace, action, query = '' }: {
   action: ReturnType<typeof useAction>
   query?: string
 }) {
-  const pages = workspace.rewind
-  if (!pages?.length) return null
+  const pages = workspace.rewind ?? []
   const terms = query.toLowerCase().split(/\s+/).filter(Boolean)
   const matches = pages.filter((page) =>
     terms.some((term) => (page.title + ' ' + page.url).toLowerCase().includes(term)),
@@ -19,8 +18,12 @@ export function Rewind({ workspace, action, query = '' }: {
   return (
     <details className="editor rewind" open={matches.length > 0}>
       <summary>Rewind · {pages.length}</summary>
-      <small>{active ? 'Restore a page to the workspace window.' : 'Restore a page for your next resume.'}</small>
-      <ul className="tab-list">
+      <small>
+        {!pages.length
+          ? 'Pages you close or replace while auto-save is on will appear here. You can restore them to this workspace.'
+          : active ? 'Restore a page to the workspace window.' : 'Restore a page for your next resume.'}
+      </small>
+      {pages.length > 0 && <ul className="tab-list">
         {(matches.length ? matches : pages).map((page) => (
           <li key={page.url}>
             <div title={page.url}>
@@ -41,8 +44,8 @@ export function Rewind({ workspace, action, query = '' }: {
             </button>
           </li>
         ))}
-      </ul>
-      <button
+      </ul>}
+      {pages.length > 0 && <button
         className="danger"
         disabled={action.busy}
         onClick={() => {
@@ -51,7 +54,7 @@ export function Rewind({ workspace, action, query = '' }: {
         }}
       >
         Clear Rewind
-      </button>
+      </button>}
     </details>
   )
 }
